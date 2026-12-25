@@ -35,6 +35,12 @@ def knoten():
         a["mitte"] = ((x[0] + x[2]) // 2, (x[1] + x[3]) // 2)
         a["was"] = " ".join(filter(None, [a.get("text"), a.get("content-desc"), a.get("hint")]))
         out.append(a)
+    if any("isn't responding" in n["was"] and "Zechkumpel" not in n["was"] for n in out):
+        for n in out:  # Der Emulator ist langsam, das hat nichts mit der App zu tun
+            if n["was"] == "Wait":
+                sh("input tap %d %d" % n["mitte"])
+        time.sleep(3)
+        return knoten()
     return out
 
 
@@ -45,12 +51,6 @@ def finde(muster, sek=40, wischen=False):
         for n in alle:
             if re.search(muster, n["was"]):
                 return n
-        if any("isn't responding" in n["was"] and "Zechkumpel" not in n["was"] for n in alle):
-            for n in alle:  # Der Emulator ist langsam, das hat nichts mit der App zu tun
-                if n["was"] == "Wait":
-                    sh("input tap %d %d" % n["mitte"])
-            time.sleep(3)
-            continue
         if wischen:
             sh("input swipe 540 1500 540 1000 400")
         time.sleep(1)
@@ -65,7 +65,10 @@ def tippe(muster, **k):
 
 
 def feld(i, text):
-    f = [n for n in knoten() if n["class"].endswith("EditText")]
+    for _ in range(10):
+        f = [n for n in knoten() if n["class"].endswith("EditText")]
+        if f: break
+        time.sleep(1)
     x, y = f[i]["mitte"]
     sh(f"input tap {x} {y}")
     time.sleep(1)
@@ -107,13 +110,15 @@ server = http.server.ThreadingHTTPServer(("", 8098), functools.partial(http.serv
 threading.Thread(target=server.serve_forever, daemon=True).start()
 try:
     adb("root"); time.sleep(3); adb("wait-for-device")
+    sh("settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null")
+    sh("pm disable-user --user 0 com.google.android.googlequicksearchbox; input keyevent 3"); time.sleep(20)
     sh("settings put global verifier_verify_adb_installs 0; settings put global package_verifier_enable 0")
     print(adb("install", f"{ORDNER}/9.0.1.apk"))
     sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
     start(); finde("Kneipen in der Nähe suchen"); bild("1-start")
     feld(0, "Linde"); feld(1, "Pils")
     sh("input swipe 540 1500 540 900 400"); time.sleep(1)
-    feld(-1, "4.80")
+    feld(-1, "4.80"); bild("1-ausgefuellt")
     tippe("Deckel anfangen", wischen=True)
     tippe("Pils.*anschreiben"); striche(1, "Strich in der App"); bild("2-deckel")
 
