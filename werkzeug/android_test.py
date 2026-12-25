@@ -142,8 +142,8 @@ try:
         print("\n".join([l for l in adb("logcat", "-d").splitlines() if re.search("INSTALL_FAILED|PackageManager|PackageInstall|signature", l)][-30:]))
         raise SystemExit("FEHLER Update nicht eingespielt")
     print("ok  Update eingespielt", flush=True)
-    sh("input keyevent 3"); time.sleep(2)
-    start(); finde("2 Striche"); striche(2, "Deckel nach dem Update noch da")
+    tippe("(?i)^(open|öffnen)$"); time.sleep(3)
+    finde("2 Striche"); striche(2, "Deckel nach dem Update noch da")
     tippe("Zahlen, bitte"); finde("9,60"); bild("8-zahlen"); tippe("Bezahlt, Deckel ist zu", wischen=True)
     time.sleep(2); assert stand()["deckel"][-1]["closed"]; print("ok  Bezahlt")
     ab = [l for l in adb("logcat", "-b", "crash", "-d").splitlines() if PKG in l]
