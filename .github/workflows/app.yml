@@ -40,9 +40,13 @@ jobs:
       - name: Zwei Testversionen bauen, die sich bei 10.0.2.2 aktualisieren
         run: |
           mkdir -p out/update
+          # Wegwerf-Schlüssel, damit sich die Testversionen gegenseitig aktualisieren dürfen
+          keytool -genkeypair -keystore android/test.jks -storepass testtest -alias test -keyalg RSA -validity 99 -dname CN=Test 2>/dev/null
+          printf 'storeFile=test.jks\nstorePassword=testtest\nkeyAlias=test\nkeyPassword=testtest\n' > android/key.properties
           for N in 1 2; do
             flutter build apk --release --target-platform android-x64 --build-name 9.0.$N --build-number 900$N --dart-define=UPDATE_BASIS=http://10.0.2.2:8098/
             cp build/app/outputs/flutter-apk/app-release.apk out/update/9.0.$N.apk
+            $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs out/update/9.0.$N.apk | grep "certificate SHA-256"
           done
           python3 werkzeug/version_json.py out/update/9.0.2.apk 9.0.2 9002 http://10.0.2.2:8098/ "Testupdate"
       - run: pip install -q --break-system-packages pillow
