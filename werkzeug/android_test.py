@@ -148,7 +148,8 @@ try:
     print("ok  Update ohne Rückfrage eingespielt", flush=True)
 
     # Und jetzt ganz von selbst, bei geschlossener App
-    start(); finde("2 Striche"); sh("input keyevent 3"); time.sleep(10)
+    start(); finde("2 Striche"); sh("input keyevent 3")
+    time.sleep(45)  # Android lässt stille Updates derselben App nur alle 30 Sekunden zu
     shutil.copy(f"{ORDNER}/3.json", f"{ORDNER}/version.json")
     print(sh(f"cmd jobscheduler run -f {PKG} 1"))
     warte_auf("9.0.3")

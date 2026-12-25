@@ -174,6 +174,7 @@ class UpdateEmpfaenger : BroadcastReceiver() {
                     Updater.melde(null)
                 } else {
                     // Im Hintergrund wird niemand gefragt. Die App meldet das Update beim nächsten Öffnen.
+                    Log.i("Zechkumpel", "Android möchte eine Bestätigung, Update wartet")
                     try { c.packageManager.packageInstaller.abandonSession(i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)) } catch (_: Exception) {}
                     Updater.melde("unterbrochen")
                 }
