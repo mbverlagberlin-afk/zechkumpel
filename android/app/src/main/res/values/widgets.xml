@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w1">Noch eins</string>
+    <string name="w1t">Ein Knopf für dein Lieblingsgetränk. Jeder Tipp ist ein Strich.</string>
+    <string name="w2">Bierdeckel</string>
+    <string name="w2t">Der Deckel mit Strichen und Summe. Mit Plus für dein Lieblingsgetränk.</string>
+    <string name="w3">Getränkekarte</string>
+    <string name="w3t">Vier Getränke zum Antippen, mit Zwischensumme.</string>
+    <string name="undo">Letzten Strich wegnehmen</string>
+</resources>

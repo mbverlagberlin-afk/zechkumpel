@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_grund" android:orientation="vertical" android:padding="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/kopf" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+            <TextView android:id="@+id/kneipe" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="@color/tinte" android:textSize="16sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/summe" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="@color/tinte" android:textSize="20sp" android:textStyle="bold"/>
+        </LinearLayout>
+        <ImageView android:id="@+id/zurueck" android:layout_width="44dp" android:layout_height="40dp" android:background="@drawable/w_zurueck" android:padding="9dp" android:src="@drawable/w_undo" android:contentDescription="@string/undo"/>
+    </LinearLayout>
+    <TextView android:id="@+id/leer" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:text="Tippen und Kneipe mit Getränken anlegen" android:textColor="@color/tinte" android:textSize="16sp" android:visibility="gone"/>
+    <LinearLayout android:id="@+id/reihe1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal"/>
+    <LinearLayout android:id="@+id/reihe2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal"/>
+</LinearLayout>

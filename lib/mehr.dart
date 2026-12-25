@@ -1,0 +1,303 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'handy.dart';
+import 'look.dart';
+import 'sheets.dart';
+import 'store.dart';
+
+class MehrSheet extends StatefulWidget {
+  const MehrSheet(this.s, this.handy, this.neu, this.gefunden, {super.key});
+  final Store s;
+  final Handy handy;
+  final Neuheit? neu;
+  final ValueChanged<Neuheit> gefunden;
+  @override
+  State<MehrSheet> createState() => _MehrSheetState();
+}
+
+class _MehrSheetState extends State<MehrSheet> {
+  AppInfo? info;
+  late Neuheit? neu = widget.neu;
+  String? stand;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.handy.info().then((i) {
+      if (mounted) setState(() => info = i);
+    });
+  }
+
+  Future<void> _suchen() async {
+    if (neu != null) return _zeigen();
+    setState(() => stand = 'Suche läuft …');
+    try {
+      final n = await widget.handy.suchen(info!);
+      if (!mounted) return;
+      setState(() {
+        neu = n;
+        stand = n == null ? 'Du hast die neueste Fassung.' : null;
+      });
+      if (n != null) {
+        widget.gefunden(n);
+        _zeigen();
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => stand = 'Gerade nicht erreichbar. Versuch es später noch mal.',
+        );
+      }
+    }
+  }
+
+  void _zeigen() => sheet(context, UpdateSheet(widget.handy, info!, neu!));
+
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), i = info;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Head('Mehr'),
+        if (i != null) ...[
+          Line(
+            'Widgets',
+            'Anschreiben direkt vom Startbildschirm',
+            onTap: () => sheet(context, WidgetsSheet(widget.handy)),
+            end: Icon(Icons.chevron_right, color: l.ink),
+          ),
+          if (i.store)
+            Line('Version ${i.version}', 'Updates kommen über den Play Store')
+          else ...[
+            Line(
+              neu == null
+                  ? 'Nach Updates suchen'
+                  : 'Zechkumpel ${neu!.version} ist da',
+              stand ??
+                  (neu == null
+                      ? 'Installiert ist Version ${i.version}'
+                      : 'Tippen zum Aktualisieren'),
+              onTap: _suchen,
+              end: Icon(
+                neu == null ? Icons.refresh : Icons.system_update,
+                color: neu == null ? l.ink : l.warn,
+              ),
+            ),
+            CheckboxListTile(
+              value: widget.s.autoUpdate,
+              onChanged: (v) => setState(() {
+                widget.s.autoUpdate = v!;
+              }),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              activeColor: Look.red,
+              checkColor: Colors.white,
+              title: Text(
+                'Beim Öffnen von selbst nach Updates sehen',
+                style: ui(16, w: 600, color: l.ink),
+              ),
+            ),
+          ],
+        ],
+        const SizedBox(height: 10),
+        Text(
+          'Deine Deckel bleiben auf diesem Handy. Keine Werbung, kein Konto.',
+          style: ui(14, color: l.soft),
+        ),
+        TextButton(
+          onPressed: () =>
+              showLicensePage(context: context, applicationName: 'Zechkumpel'),
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            foregroundColor: l.soft,
+            textStyle: ui(14),
+          ),
+          child: const Text('Lizenzen'),
+        ),
+      ],
+    );
+  }
+}
+
+class UpdateSheet extends StatefulWidget {
+  const UpdateSheet(this.handy, this.info, this.neu, {super.key});
+  final Handy handy;
+  final AppInfo info;
+  final Neuheit neu;
+  @override
+  State<UpdateSheet> createState() => _UpdateSheetState();
+}
+
+class _UpdateSheetState extends State<UpdateSheet> {
+  double? fort;
+  File? datei;
+  String? err;
+
+  Future<void> _los() async {
+    setState(() {
+      err = null;
+      fort = datei == null ? 0 : null;
+    });
+    try {
+      final f = datei ??= await widget.handy.laden(widget.neu, widget.info, (
+        x,
+      ) {
+        if (mounted) setState(() => fort = x);
+      });
+      if (!mounted) return;
+      setState(() => fort = null);
+      await widget.handy.installieren(f);
+    } on FormatException {
+      _fehler('Die Datei kam nicht heil an. Bitte noch mal versuchen.');
+    } catch (_) {
+      _fehler(
+        datei == null
+            ? 'Das Laden hat nicht geklappt. Hast du gerade Netz?'
+            : 'Android konnte die Installation nicht öffnen.',
+      );
+    }
+  }
+
+  void _fehler(String t) {
+    if (mounted) {
+      setState(() {
+        fort = null;
+        err = t;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context), n = widget.neu;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Head('Zechkumpel ${n.version}'),
+        for (final x in n.neu)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.check, color: Look.red, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(x, style: ui(17, color: l.ink)),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+        Text(
+          'Deine Kneipen und Deckel bleiben erhalten. Android fragt vor der Installation nach und möchte beim ersten Mal, dass du Zechkumpel das Installieren erlaubst.',
+          style: ui(15, color: l.soft),
+        ),
+        const SizedBox(height: 16),
+        ErrorLine(err),
+        if (fort != null) ...[
+          LinearProgressIndicator(
+            value: fort == 0 ? null : fort,
+            minHeight: 12,
+            borderRadius: BorderRadius.circular(6),
+            color: Look.red,
+            backgroundColor: l.chip,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Wird geladen, ${(fort! * 100).round()} %',
+            style: ui(16, w: 600, color: l.ink),
+          ),
+        ] else
+          BigButton(
+            datei == null ? 'Jetzt aktualisieren' : 'Installieren',
+            _los,
+          ),
+      ],
+    );
+  }
+}
+
+class WidgetsSheet extends StatefulWidget {
+  const WidgetsSheet(this.handy, {super.key});
+  final Handy handy;
+  @override
+  State<WidgetsSheet> createState() => _WidgetsSheetState();
+}
+
+class _WidgetsSheetState extends State<WidgetsSheet> {
+  bool vonHand = false;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Head('Widgets'),
+        if (vonHand)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Text(
+              'Dein Startbildschirm nimmt Widgets nur von Hand an: Halte dort eine freie Stelle gedrückt, wähle „Widgets“ und dann Zechkumpel.',
+              style: ui(16, w: 600, color: l.warn),
+            ),
+          ),
+        for (final (art, name, text, hoch) in const [
+          (
+            'nocheins',
+            'Noch eins',
+            'Ein Knopf für dein Lieblingsgetränk. Jeder Tipp ist ein Strich.',
+            72.0,
+          ),
+          (
+            'deckel',
+            'Bierdeckel',
+            'Striche und Summe im Blick, mit Plus für dein Lieblingsgetränk.',
+            150.0,
+          ),
+          (
+            'karte',
+            'Getränkekarte',
+            'Vier Getränke zum Antippen, das Lieblingsgetränk zuerst.',
+            150.0,
+          ),
+        ])
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: l.chip,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Image.asset(
+                    'assets/widgets/$art.png',
+                    height: hoch,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(name, style: ui(18, w: 800, color: l.ink)),
+                Text(text, style: ui(15, color: l.ink)),
+                const SizedBox(height: 10),
+                BigButton('Zum Startbildschirm', () async {
+                  final ok = await widget.handy.anheften(art);
+                  if (mounted) setState(() => vonHand = !ok);
+                }, key: ValueKey('pin-$art')),
+              ],
+            ),
+          ),
+        Text(
+          'Widgets zeigen immer die Kneipe, die du in der App zuletzt gewählt hast.',
+          style: ui(14, color: l.soft),
+        ),
+      ],
+    );
+  }
+}

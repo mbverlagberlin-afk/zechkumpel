@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/deckel" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/vorschau_deckel" android:contentDescription="@string/w2"/>
+    <ImageView android:id="@+id/plus" android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="bottom|end" android:src="@drawable/w_plus" android:contentDescription="@string/w1"/>
+</FrameLayout>

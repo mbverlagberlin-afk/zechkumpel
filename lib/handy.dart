@@ -1,0 +1,123 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+
+typedef AppInfo = ({String version, int build, bool store, String ordner});
+
+/// Beschreibung der neuesten Fassung, liegt als version.json bei jeder Veröffentlichung.
+class Neuheit {
+  Neuheit(this.version, this.build, this.apk, this.sha256, this.neu);
+  final String version, sha256;
+  final int build;
+  final Uri apk;
+  final List<String> neu;
+
+  static Neuheit parse(String body) {
+    final j = jsonDecode(body) as Map;
+    final u = Uri.parse(j['apk'] as String);
+    // Nur Dateien aus den eigenen Veröffentlichungen annehmen.
+    if (u.scheme != 'https' ||
+        u.host != 'github.com' ||
+        !u.path.startsWith('/${Handy.projekt}/releases/download/')) {
+      throw const FormatException('fremde Adresse');
+    }
+    return Neuheit(
+      j['version'] as String,
+      j['build'] as int,
+      u,
+      (j['sha256'] as String).toLowerCase(),
+      [for (final x in j['neu'] as List) x as String],
+    );
+  }
+}
+
+/// Alles, was nur das Handy selbst kann: Widgets und Updates. In Tests austauschbar.
+class Handy {
+  Handy({http.Client? client}) : _http = client ?? http.Client();
+  static const projekt = 'mbverlagberlin-afk/zechkumpel';
+  static final adresse = Uri.parse(
+    'https://github.com/$projekt/releases/latest/download/version.json',
+  );
+  static const _k = MethodChannel('zechkumpel/handy');
+  final http.Client _http;
+
+  bool get android => defaultTargetPlatform == TargetPlatform.android;
+
+  void beiAenderung(VoidCallback f) {
+    if (!android) return;
+    _k.setMethodCallHandler((c) async {
+      if (c.method == 'geaendert') f();
+    });
+  }
+
+  Future<void> widgetsAuffrischen() async {
+    if (!android) return;
+    try {
+      await _k.invokeMethod<void>('auffrischen');
+    } catch (_) {}
+  }
+
+  Future<bool> anheften(String art) async {
+    try {
+      return await _k.invokeMethod<bool>('anheften', art) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<AppInfo?> info() async {
+    if (!android) return null;
+    try {
+      final m = (await _k.invokeMapMethod<String, Object?>('info'))!;
+      return (
+        version: m['version'] as String,
+        build: m['build'] as int,
+        store: m['store'] as bool,
+        ordner: m['ordner'] as String,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// null heißt: Es gibt nichts Neueres. Fehler gehen an den Aufrufer.
+  Future<Neuheit?> suchen(AppInfo i) async {
+    final r = await _http.get(adresse).timeout(const Duration(seconds: 12));
+    if (r.statusCode != 200) throw HttpException('HTTP ${r.statusCode}');
+    final n = Neuheit.parse(utf8.decode(r.bodyBytes));
+    return n.build > i.build ? n : null;
+  }
+
+  /// Lädt die neue Fassung und prüft, ob sie vollständig angekommen ist.
+  Future<File> laden(Neuheit n, AppInfo i, ValueChanged<double> fort) async {
+    final f = File('${i.ordner}/Zechkumpel.apk');
+    final r = await _http
+        .send(http.Request('GET', n.apk))
+        .timeout(const Duration(seconds: 20));
+    if (r.statusCode != 200) throw HttpException('HTTP ${r.statusCode}');
+    final out = f.openWrite();
+    var da = 0;
+    try {
+      await for (final b in r.stream.timeout(const Duration(seconds: 30))) {
+        out.add(b);
+        da += b.length;
+        final ganz = r.contentLength ?? 0;
+        if (ganz > 0) fort(da / ganz);
+      }
+    } finally {
+      await out.close();
+    }
+    if ((await sha256.bind(f.openRead()).first).toString() != n.sha256) {
+      await f.delete();
+      throw const FormatException('Prüfsumme');
+    }
+    return f;
+  }
+
+  Future<void> installieren(File f) =>
+      _k.invokeMethod<void>('installieren', f.path);
+}

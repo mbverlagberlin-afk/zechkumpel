@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bier">#F7B51C</color>
+    <color name="bier_w">#F7B51C</color>
+    <color name="schaum">#FFFDF7</color>
+    <color name="tinte">#2C0F0B</color>
+    <color name="chip">#FFFDF7</color>
+    <color name="rot">#BF1722</color>
+    <color name="weiss">#FFFFFF</color>
+</resources>
