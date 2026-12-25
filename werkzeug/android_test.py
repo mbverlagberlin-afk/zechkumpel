@@ -103,7 +103,8 @@ def striche(n, was):
 
 def warte_auf(version):
     for _ in range(90):
-        if version in sh(f"dumpsys package {PKG} | grep versionName"): return
+        if version in sh(f"dumpsys package {PKG} | grep versionName"):
+            return time.sleep(10)  # Android beendet die App erst kurz danach
         time.sleep(1)
     bild("fehler")
     print("\n".join([l for l in adb("logcat", "-d").splitlines() if re.search("Zechkumpel|INSTALL_FAILED|PackageManager|PackageInstall|signature|JobSched", l)][-40:]))
