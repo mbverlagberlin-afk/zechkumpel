@@ -45,6 +45,7 @@ jobs:
             cp build/app/outputs/flutter-apk/app-release.apk out/update/9.0.$N.apk
           done
           python3 werkzeug/version_json.py out/update/9.0.2.apk 9.0.2 9002 http://10.0.2.2:8098/ "Testupdate"
+      - run: pip install -q --break-system-packages pillow
       - name: Beschleunigung für den Emulator freigeben
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules

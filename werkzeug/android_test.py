@@ -1,5 +1,5 @@
 """Ein Abend auf einem echten Android: anlegen, anschreiben, Widget benutzen, Update einspielen, bezahlen."""
-import functools, html, http.server, json, re, subprocess, sys, threading, time
+import base64, functools, html, http.server, io, json, re, subprocess, sys, threading, time
 ORDNER, PKG = sys.argv[1], "de.zechkumpel.app"
 
 
@@ -9,7 +9,21 @@ def adb(*a, roh=False):
 
 
 def sh(c): return adb("shell", c)
-def bild(n): open(f"out/{n}.png", "wb").write(adb("exec-out", "screencap", "-p", roh=True))
+
+
+def bild(n):
+    """Speichert den Bildschirm und schreibt ihn klein ins Protokoll."""
+    b = adb("exec-out", "screencap", "-p", roh=True)
+    open(f"out/{n}.png", "wb").write(b)
+    try:
+        from PIL import Image
+        k = Image.open(io.BytesIO(b)).convert("RGB")
+        k.thumbnail((360, 800))
+        o = io.BytesIO()
+        k.save(o, "WEBP", quality=55)
+        print(f"BILD {n} {base64.b64encode(o.getvalue()).decode()}", flush=True)
+    except ImportError:
+        pass
 
 
 def knoten():
@@ -35,7 +49,7 @@ def finde(muster, sek=40, wischen=False):
             sh("input swipe 540 1500 540 1000 400")
         time.sleep(1)
     bild("fehler")
-    raise SystemExit(f"FEHLER nicht gefunden: {muster}\nSichtbar: {[n['was'] for n in alle if n['was']]}")
+    raise SystemExit(f"FEHLER nicht gefunden: {muster}\nSichtbar: {[(n['was'], n['class'].split('.')[-1], n['clickable'], n['bounds']) for n in alle]}")
 
 
 def tippe(muster, **k):
@@ -52,6 +66,14 @@ def feld(i, text):
     sh(f"input text '{text}'")
     sh("input keyevent 111")  # Tastatur zu
     time.sleep(1)
+
+
+def mehr():
+    """Der Knopf ganz rechts in der Kopfzeile. Sein Name ist ein Tooltip, den uiautomator nicht ausgibt."""
+    k = [n for n in knoten() if n["clickable"] == "true" and n["package"] == PKG and n["mitte"][1] < 400]
+    x, y = max(n["mitte"] for n in k)
+    sh(f"input tap {x} {y}")
+    time.sleep(1.5)
 
 
 def stand():
@@ -82,14 +104,14 @@ try:
     sh("settings put global verifier_verify_adb_installs 0; settings put global package_verifier_enable 0")
     print(adb("install", f"{ORDNER}/9.0.1.apk"))
     sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
-    start(); finde("Wo sitzt du"); bild("1-start")
+    start(); finde("Kneipen in der Nähe suchen"); bild("1-start")
     feld(0, "Linde"); feld(1, "Pils")
     sh("input swipe 540 1500 540 900 400"); time.sleep(1)
     feld(-1, "4.80")
     tippe("Deckel anfangen", wischen=True)
     tippe("Pils.*anschreiben"); striche(1, "Strich in der App"); bild("2-deckel")
 
-    tippe("^Mehr"); tippe("^Widgets"); finde("Noch eins"); time.sleep(2); bild("3-widgets")
+    mehr(); tippe("^Widgets"); finde("Noch eins"); time.sleep(2); bild("3-widgets")
     tippe("Zum Startbildschirm"); time.sleep(2); bild("4-anheften")
     tippe("(?i)add (to home screen|automatically)|^add$|hinzuf")
     time.sleep(3); sh("input keyevent 3"); time.sleep(3)
@@ -99,7 +121,7 @@ try:
     tippe("Pils anschreiben"); striche(3, "Strich im Widget bei beendeter App")
     tippe("einen Strich weg"); striche(2, "Strich im Widget weggenommen")
 
-    start(); finde("2 Striche"); tippe("^Mehr"); tippe("9.0.2 ist da|Nach Updates suchen"); finde("Testupdate"); bild("6-update")
+    start(); finde("2 Striche"); mehr(); tippe("9.0.2 ist da|Nach Updates suchen"); finde("Testupdate"); bild("6-update")
     tippe("Jetzt aktualisieren"); time.sleep(3); bild("7-installieren")
     tippe("(?i)^(update|install|aktualisieren|installieren)$")
     for _ in range(60):
