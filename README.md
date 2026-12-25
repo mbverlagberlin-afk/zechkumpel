@@ -6,7 +6,8 @@ Dein Bierdeckel fürs Handy. Flutter-App für Android und iPhone, ohne Werbung u
 
 **Herunterladen (Android):**
 [Zechkumpel.apk](https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/Zechkumpel.apk)
-auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Spätere Updates meldet die App selbst.
+auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Spätere Updates holt sich die
+App selbst, ab Android 12 ohne Nachfrage (einmal unter „Mehr“ erlauben).
 
 ## Was sie kann
 

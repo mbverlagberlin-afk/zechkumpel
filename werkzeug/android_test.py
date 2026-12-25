@@ -1,5 +1,5 @@
 """Ein Abend auf einem echten Android: anlegen, anschreiben, Widget benutzen, Update einspielen, bezahlen."""
-import base64, functools, html, http.server, io, json, re, subprocess, sys, threading, time
+import base64, functools, html, http.server, io, json, re, shutil, subprocess, sys, threading, time
 ORDNER, PKG = sys.argv[1], "de.zechkumpel.app"
 
 
@@ -101,6 +101,15 @@ def striche(n, was):
     raise SystemExit(f"FEHLER {was}: {da} statt {n} Striche")
 
 
+def warte_auf(version):
+    for _ in range(90):
+        if version in sh(f"dumpsys package {PKG} | grep versionName"): return
+        time.sleep(1)
+    bild("fehler")
+    print("\n".join([l for l in adb("logcat", "-d").splitlines() if re.search("Zechkumpel|INSTALL_FAILED|PackageManager|PackageInstall|signature|JobSched", l)][-40:]))
+    raise SystemExit(f"FEHLER {version} nicht eingespielt")
+
+
 def start():
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(3)
@@ -133,16 +142,18 @@ try:
     tippe("einen Strich weg"); striche(2, "Strich im Widget weggenommen")
 
     start(); finde("2 Striche"); mehr(); tippe("9.0.2 ist da|Nach Updates suchen"); finde("Testupdate"); bild("6-update")
-    tippe("Jetzt aktualisieren"); time.sleep(3); bild("7-installieren")
-    tippe("(?i)^(update|install|aktualisieren|installieren)$")
-    for _ in range(60):
-        if "9.0.2" in sh(f"dumpsys package {PKG} | grep versionName"): break
-        time.sleep(1)
-    else:
-        print("\n".join([l for l in adb("logcat", "-d").splitlines() if re.search("INSTALL_FAILED|PackageManager|PackageInstall|signature", l)][-30:]))
-        raise SystemExit("FEHLER Update nicht eingespielt")
-    print("ok  Update eingespielt", flush=True)
-    tippe("(?i)^(open|öffnen)$"); time.sleep(3)
+    tippe("Jetzt aktualisieren")
+    warte_auf("9.0.2")  # ab Android 12 ohne Rückfrage
+    print("ok  Update ohne Rückfrage eingespielt", flush=True)
+
+    # Und jetzt ganz von selbst, bei geschlossener App
+    start(); finde("2 Striche"); sh("input keyevent 3"); time.sleep(10)
+    shutil.copy(f"{ORDNER}/3.json", f"{ORDNER}/version.json")
+    print(sh(f"cmd jobscheduler run -f {PKG} 1"))
+    warte_auf("9.0.3")
+    print("ok  Update im Hintergrund eingespielt", flush=True)
+    assert "UpdateDienst" in sh("dumpsys jobscheduler"), "Nächste Suche nicht geplant"
+    start()
     finde("2 Striche"); striche(2, "Deckel nach dem Update noch da")
     tippe("Zahlen, bitte"); finde("9,60"); bild("8-zahlen"); tippe("Bezahlt, Deckel ist zu", wischen=True)
     time.sleep(2); assert stand()["deckel"][-1]["closed"]; print("ok  Bezahlt")

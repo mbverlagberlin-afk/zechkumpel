@@ -17,7 +17,7 @@ class MehrSheet extends StatefulWidget {
   State<MehrSheet> createState() => _MehrSheetState();
 }
 
-class _MehrSheetState extends State<MehrSheet> {
+class _MehrSheetState extends State<MehrSheet> with WidgetsBindingObserver {
   AppInfo? info;
   late Neuheit? neu = widget.neu;
   String? stand;
@@ -25,9 +25,24 @@ class _MehrSheetState extends State<MehrSheet> {
   @override
   void initState() {
     super.initState();
-    widget.handy.info().then((i) {
-      if (mounted) setState(() => info = i);
-    });
+    WidgetsBinding.instance.addObserver(this);
+    _info();
+  }
+
+  void _info() => widget.handy.info().then((i) {
+    if (mounted) setState(() => info = i);
+  });
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Zurück aus den Einstellungen: Ist die Erlaubnis jetzt da?
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _info();
   }
 
   Future<void> _suchen() async {
@@ -90,16 +105,24 @@ class _MehrSheetState extends State<MehrSheet> {
               value: widget.s.autoUpdate,
               onChanged: (v) => setState(() {
                 widget.s.autoUpdate = v!;
+                widget.handy.auto(v);
               }),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               activeColor: Look.red,
               checkColor: Colors.white,
               title: Text(
-                'Beim Öffnen von selbst nach Updates sehen',
+                'Updates von selbst suchen und einspielen',
                 style: ui(16, w: 600, color: l.ink),
               ),
             ),
+            if (i.fehlt && widget.s.autoUpdate)
+              Line(
+                'Einmal erlauben',
+                'Dann kommen Updates im WLAN ohne Nachfrage',
+                onTap: widget.handy.erlauben,
+                end: Icon(Icons.chevron_right, color: l.ink),
+              ),
           ],
         ],
         const SizedBox(height: 10),
@@ -134,6 +157,7 @@ class UpdateSheet extends StatefulWidget {
 class _UpdateSheetState extends State<UpdateSheet> {
   double? fort;
   File? datei;
+  bool spielt = false;
   String? err;
 
   Future<void> _los() async {
@@ -148,15 +172,19 @@ class _UpdateSheetState extends State<UpdateSheet> {
         if (mounted) setState(() => fort = x);
       });
       if (!mounted) return;
-      setState(() => fort = null);
+      setState(() {
+        fort = null;
+        spielt = true;
+      });
       await widget.handy.installieren(f);
+      if (mounted) setState(() => spielt = false);
     } on FormatException {
       _fehler('Die Datei kam nicht heil an. Bitte noch mal versuchen.');
     } catch (_) {
       _fehler(
         datei == null
             ? 'Das Laden hat nicht geklappt. Hast du gerade Netz?'
-            : 'Android konnte die Installation nicht öffnen.',
+            : 'Android hat das Update nicht angenommen. Bitte noch mal versuchen.',
       );
     }
   }
@@ -165,6 +193,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
     if (mounted) {
       setState(() {
         fort = null;
+        spielt = false;
         err = t;
       });
     }
@@ -193,7 +222,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
           ),
         const SizedBox(height: 8),
         Text(
-          'Deine Kneipen und Deckel bleiben erhalten. Android fragt vor der Installation nach und möchte beim ersten Mal, dass du Zechkumpel das Installieren erlaubst.',
+          'Deine Kneipen und Deckel bleiben erhalten. Beim ersten Mal möchte Android, dass du Zechkumpel das Installieren erlaubst. Zum Schluss schließt sich die App kurz, danach öffnest du sie einfach wieder.',
           style: ui(15, color: l.soft),
         ),
         const SizedBox(height: 16),
@@ -211,7 +240,12 @@ class _UpdateSheetState extends State<UpdateSheet> {
             'Wird geladen, ${(fort! * 100).round()} %',
             style: ui(16, w: 600, color: l.ink),
           ),
-        ] else
+        ] else if (spielt)
+          Text(
+            'Wird eingespielt …',
+            style: ui(16, w: 600, color: l.ink),
+          )
+        else
           BigButton(
             datei == null ? 'Jetzt aktualisieren' : 'Installieren',
             _los,

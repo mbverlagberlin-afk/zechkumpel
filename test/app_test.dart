@@ -28,7 +28,9 @@ class FakeOrt extends Ort {
 class FakeHandy extends Handy {
   FakeHandy({this.neu, this.kaputt = false, this.pin = true});
   Neuheit? neu;
-  bool kaputt, pin;
+  bool kaputt, pin, fehlt = false;
+  final auto_ = <bool>[];
+  int erlaubt = 0;
   int aufgefrischt = 0;
   final angeheftet = <String>[], installiert = <String>[];
   late VoidCallback aenderung;
@@ -43,8 +45,16 @@ class FakeHandy extends Handy {
   }
 
   @override
+  Future<void> auto(bool an) async => auto_.add(an);
+  @override
+  Future<void> erlauben() async {
+    erlaubt++;
+    fehlt = false;
+  }
+
+  @override
   Future<AppInfo?> info() async =>
-      (version: '1.1.0', build: 2, store: false, ordner: '/tmp');
+      (version: '1.1.0', build: 2, store: false, fehlt: fehlt, ordner: '/tmp');
   @override
   Future<Neuheit?> suchen(AppInfo i) async =>
       kaputt ? throw const HttpException('404') : neu;
@@ -276,7 +286,7 @@ void main() {
   test('Update: suchen, laden, prüfen', () async {
     final apk = utf8.encode('neue App' * 1000),
         ordner = Directory.systemTemp.createTempSync();
-    final i = (version: '1.1.0', build: 2, store: false, ordner: ordner.path);
+    final i = (version: '1.1.0', build: 2, store: false, fehlt: false, ordner: ordner.path);
     var antwort = manifest(3, sha256.convert(apk).toString());
     var status = 200;
     final h = Handy(
@@ -368,6 +378,29 @@ void main() {
     await t.tap(find.byTooltip('Mehr'));
     await t.pumpAndSettle();
     expect(find.text('Nach Updates suchen'), findsOneWidget);
+  });
+
+  testWidgets('Updates von selbst: einmal erlauben, abschalten', (t) async {
+    phone(t);
+    final s = await fresh();
+    s.places = [Place('a', 'Linde')];
+    final h = FakeHandy()..fehlt = true;
+    await t.pumpWidget(ZechkumpelApp(s, h, ort: FakeOrt(null)));
+    await t.pumpAndSettle();
+    expect(h.auto_, [true]);
+    await t.tap(find.byTooltip('Mehr'));
+    await t.pumpAndSettle();
+    await shot(t, '9-erlauben');
+    await t.tap(find.text('Einmal erlauben'));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(h.erlaubt, 1);
+    expect(find.text('Einmal erlauben'), findsNothing);
+    await t.tap(find.text('Updates von selbst suchen und einspielen'));
+    await t.pumpAndSettle();
+    expect(h.auto_, [true, false]);
+    expect(s.autoUpdate, false);
   });
 
   testWidgets('Strich vom Widget kommt in der App an', (t) async {

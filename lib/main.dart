@@ -154,6 +154,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     widget.handy.beiAenderung(_nachladen);
     widget.handy.widgetsAuffrischen();
     _whereAmI();
+    widget.handy.auto(s.autoUpdate);
     _updates();
   }
 

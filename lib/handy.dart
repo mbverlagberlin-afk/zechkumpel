@@ -6,7 +6,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-typedef AppInfo = ({String version, int build, bool store, String ordner});
+/// fehlt: Die App könnte sich von selbst aktualisieren, darf aber noch nicht installieren.
+typedef AppInfo = ({
+  String version,
+  int build,
+  bool store,
+  bool fehlt,
+  String ordner,
+});
 
 /// Beschreibung der neuesten Fassung, liegt als version.json neben der APK.
 class Neuheit {
@@ -78,6 +85,7 @@ class Handy {
         version: m['version'] as String,
         build: m['build'] as int,
         store: m['store'] as bool,
+        fehlt: m['fehlt'] as bool,
         ordner: m['ordner'] as String,
       );
     } catch (_) {
@@ -119,6 +127,22 @@ class Handy {
     return f;
   }
 
+  /// Schaltet Updates im Hintergrund ein oder aus.
+  Future<void> auto(bool an) async {
+    if (!android) return;
+    try {
+      await _k.invokeMethod<void>('auto', {'an': an, 'basis': basis});
+    } catch (_) {}
+  }
+
+  /// Öffnet die Seite, auf der man Zechkumpel das Installieren erlaubt.
+  Future<void> erlauben() async {
+    try {
+      await _k.invokeMethod<void>('erlauben');
+    } catch (_) {}
+  }
+
+  /// Fertig, sobald Android nachfragt. Ohne Rückfrage beendet das Update die App.
   Future<void> installieren(File f) =>
       _k.invokeMethod<void>('installieren', f.path);
 }

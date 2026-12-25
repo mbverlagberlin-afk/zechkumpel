@@ -3,12 +3,14 @@ package de.zechkumpel.app
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
-import androidx.core.content.FileProvider
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
@@ -23,11 +25,14 @@ class MainActivity : FlutterActivity() {
                 }
                 "anheften" -> antwort.success(anheften(ruf.arguments as String))
                 "info" -> antwort.success(info())
-                "installieren" -> try {
-                    installieren(File(ruf.arguments as String))
+                "installieren" -> installieren(File(ruf.arguments as String), antwort)
+                "auto" -> {
+                    Updater.plane(applicationContext, ruf.argument("an")!!, ruf.argument("basis")!!)
                     antwort.success(null)
-                } catch (e: Exception) {
-                    antwort.error("installieren", e.message, null)
+                }
+                "erlauben" -> {
+                    if (Build.VERSION.SDK_INT >= 26) startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                    antwort.success(null)
                 }
                 else -> antwort.notImplemented()
             }
@@ -39,6 +44,16 @@ class MainActivity : FlutterActivity() {
         super.cleanUpFlutterEngine(engine)
     }
 
+    override fun onStart() {
+        super.onStart()
+        Updater.sichtbar = true
+    }
+
+    override fun onStop() {
+        Updater.sichtbar = false
+        super.onStop()
+    }
+
     private fun anheften(art: String): Boolean {
         if (Build.VERSION.SDK_INT < 26) return false
         val m = getSystemService(AppWidgetManager::class.java) ?: return false
@@ -48,24 +63,24 @@ class MainActivity : FlutterActivity() {
 
     private fun info(): Map<String, Any?> {
         val p = packageManager.getPackageInfo(packageName, 0)
-        val quelle = try {
-            if (Build.VERSION.SDK_INT >= 30) packageManager.getInstallSourceInfo(packageName).installingPackageName
-            else @Suppress("DEPRECATION") packageManager.getInstallerPackageName(packageName)
-        } catch (_: Exception) {
-            null
-        }
-        val build = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode.toInt() else @Suppress("DEPRECATION") p.versionCode
-        val ordner = File(cacheDir, "updates").apply { mkdirs() }
-        return mapOf("version" to p.versionName, "build" to build, "store" to (quelle == "com.android.vending"), "ordner" to ordner.path)
+        return mapOf(
+            "version" to p.versionName, "build" to Updater.build(this), "store" to (Updater.quelle(this) == "com.android.vending"),
+            "fehlt" to Updater.fehltErlaubnis(this), "ordner" to Updater.ordner(this).path,
+        )
     }
 
-    /** Übergibt die geladene Datei an Android. Android prüft selbst, ob sie zur installierten App passt, und fragt nach. */
-    private fun installieren(datei: File) {
-        val uri = FileProvider.getUriForFile(this, "$packageName.updates", datei)
-        startActivity(
-            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-        )
+    /** Antwortet, sobald Android nachfragt oder ablehnt. Klappt es ohne Rückfrage, startet Android die App neu. */
+    private fun installieren(datei: File, antwort: MethodChannel.Result) {
+        Updater.antwort = { fehler ->
+            runOnUiThread { if (fehler == null) antwort.success(null) else antwort.error("installieren", fehler, null) }
+        }
+        thread {
+            try {
+                Updater.installieren(applicationContext, datei)
+            } catch (e: Exception) {
+                Updater.melde(e.message ?: "Fehler")
+            }
+        }
     }
 
     companion object {
