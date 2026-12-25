@@ -2,15 +2,11 @@ package de.zechkumpel.app
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import android.content.Intent
-import android.net.Uri
+import android.content.Context
 import android.os.Build
-import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import java.io.File
-import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
@@ -25,16 +21,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "anheften" -> antwort.success(anheften(ruf.arguments as String))
                 "info" -> antwort.success(info())
-                "installieren" -> installieren(File(ruf.arguments as String), antwort)
-                "auto" -> {
-                    Updater.plane(applicationContext, ruf.argument("an")!!, ruf.argument("basis")!!)
-                    antwort.success(null)
-                }
-                "erlauben" -> {
-                    if (Build.VERSION.SDK_INT >= 26) startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-                    antwort.success(null)
-                }
-                else -> antwort.notImplemented()
+                else -> if (!Updater.ruf(this, ruf, antwort)) antwort.notImplemented()
             }
         }
     }
@@ -61,27 +48,8 @@ class MainActivity : FlutterActivity() {
         return m.isRequestPinAppWidgetSupported && m.requestPinAppWidget(ComponentName(this, klasse), null, null)
     }
 
-    private fun info(): Map<String, Any?> {
-        val p = packageManager.getPackageInfo(packageName, 0)
-        return mapOf(
-            "version" to p.versionName, "build" to Updater.build(this), "store" to (Updater.quelle(this) == "com.android.vending"),
-            "fehlt" to Updater.fehltErlaubnis(this), "ordner" to Updater.ordner(this).path,
-        )
-    }
-
-    /** Antwortet, sobald Android nachfragt oder ablehnt. Klappt es ohne Rückfrage, startet Android die App neu. */
-    private fun installieren(datei: File, antwort: MethodChannel.Result) {
-        Updater.antwort = { fehler ->
-            runOnUiThread { if (fehler == null) antwort.success(null) else antwort.error("installieren", fehler, null) }
-        }
-        thread {
-            try {
-                Updater.installieren(applicationContext, datei)
-            } catch (e: Exception) {
-                Updater.melde(e.message ?: "Fehler")
-            }
-        }
-    }
+    private fun info(): Map<String, Any?> =
+        mapOf("version" to packageManager.getPackageInfo(packageName, 0).versionName, "build" to bauNummer(this)) + Updater.info(this)
 
     companion object {
         private var kanal: MethodChannel? = null
@@ -90,4 +58,9 @@ class MainActivity : FlutterActivity() {
             kanal?.invokeMethod("geaendert", null)
         }
     }
+}
+
+fun bauNummer(c: Context): Int {
+    val p = c.packageManager.getPackageInfo(c.packageName, 0)
+    return if (Build.VERSION.SDK_INT >= 28) p.longVersionCode.toInt() else @Suppress("DEPRECATION") p.versionCode
 }

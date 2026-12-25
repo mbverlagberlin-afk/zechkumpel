@@ -27,6 +27,8 @@ jobs:
         with: { flutter-version: 3.50.4, cache: true }
       - uses: gradle/actions/setup-gradle@v4
       - run: flutter build apk --config-only --debug && cd android && ./gradlew -q :app:testDebugUnitTest
+      - name: Fassung für den Play Store bauen und prüfen
+        run: werkzeug/play.sh
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30

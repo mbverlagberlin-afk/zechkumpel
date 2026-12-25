@@ -1,5 +1,6 @@
 package de.zechkumpel.app
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobParameters
@@ -10,8 +11,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -31,6 +36,36 @@ object Updater {
     /** Wartet auf die erste Antwort von Android. null heißt: Es läuft. */
     @Volatile var antwort: ((String?) -> Unit)? = null
 
+    fun info(c: Context) = mapOf("store" to (quelle(c) == "com.android.vending"), "fehlt" to fehltErlaubnis(c), "ordner" to ordner(c).path)
+
+    /** Aufrufe aus der App. false heißt: gehört nicht zu den Updates. */
+    fun ruf(a: Activity, ruf: MethodCall, r: MethodChannel.Result): Boolean {
+        when (ruf.method) {
+            "installieren" -> {
+                // Antwortet, sobald Android nachfragt oder ablehnt. Klappt es ohne Rückfrage, startet Android die App neu.
+                antwort = { fehler -> a.runOnUiThread { if (fehler == null) r.success(null) else r.error("installieren", fehler, null) } }
+                val datei = File(ruf.arguments as String)
+                thread {
+                    try {
+                        installieren(a.applicationContext, datei)
+                    } catch (e: Exception) {
+                        melde(e.message ?: "Fehler")
+                    }
+                }
+            }
+            "auto" -> {
+                plane(a.applicationContext, ruf.argument("an")!!, ruf.argument("basis")!!)
+                r.success(null)
+            }
+            "erlauben" -> {
+                if (Build.VERSION.SDK_INT >= 26) a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${a.packageName}")))
+                r.success(null)
+            }
+            else -> return false
+        }
+        return true
+    }
+
     private fun werte(c: Context) = c.getSharedPreferences("updates", Context.MODE_PRIVATE)
 
     fun quelle(c: Context): String? = try {
@@ -38,11 +73,6 @@ object Updater {
         else @Suppress("DEPRECATION") c.packageManager.getInstallerPackageName(c.packageName)
     } catch (_: Exception) {
         null
-    }
-
-    fun build(c: Context): Int {
-        val p = c.packageManager.getPackageInfo(c.packageName, 0)
-        return if (Build.VERSION.SDK_INT >= 28) p.longVersionCode.toInt() else @Suppress("DEPRECATION") p.versionCode
     }
 
     /** Apps aus einem Store hält der Store aktuell. */
@@ -71,7 +101,7 @@ object Updater {
         if (!selbst(c) || !erlaubt(c) || sichtbar) return
         val j = JSONObject(oeffne(basis + "version.json").use { it.inputStream.readBytes().decodeToString() })
         val url = j.getString("apk")
-        if (j.getInt("build") <= build(c)) return
+        if (j.getInt("build") <= bauNummer(c)) return
         if (!url.startsWith(basis)) throw IOException("fremde Adresse")
         val datei = File(ordner(c), "Zechkumpel-still.apk")
         try {

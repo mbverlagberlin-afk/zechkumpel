@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -6,8 +7,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// flutter build ... --dart-define=PLAY=true baut die Fassung für den Play Store, ohne eigene Updates
+val play = (findProperty("dart-defines") as String? ?: "").split(",").any { String(Base64.getDecoder().decode(it)) == "PLAY=true" }
+
 val key = Properties().apply {
-    val f = rootProject.file("key.properties")
+    val f = rootProject.file(if (play) "play-key.properties" else "key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
@@ -36,8 +40,13 @@ android {
     }
 
     // Verkleinert den Download auf etwa die Hälfte
-    packaging.jniLibs.useLegacyPackaging = true
+    packaging.jniLibs.useLegacyPackaging = !play
     if (project.hasProperty("nurArm")) packaging.jniLibs.excludes += "lib/x86*/**"
+
+    for (art in listOf("debug", "profile", "release")) sourceSets.getByName(art) {
+        kotlin.directories.add(if (play) "src/play/kotlin" else "src/web/kotlin")
+        if (!play) manifest.srcFile("src/web/AndroidManifest.xml")
+    }
 
     testOptions { unitTests.isIncludeAndroidResources = true }
 
