@@ -1,0 +1,120 @@
+"""Ein Abend auf einem echten Android: anlegen, anschreiben, Widget benutzen, Update einspielen, bezahlen."""
+import functools, html, http.server, json, re, subprocess, sys, threading, time
+ORDNER, PKG = sys.argv[1], "de.zechkumpel.app"
+
+
+def adb(*a, roh=False):
+    r = subprocess.run(["adb", *a], capture_output=True, timeout=120)
+    return r.stdout if roh else r.stdout.decode(errors="replace").strip()
+
+
+def sh(c): return adb("shell", c)
+def bild(n): open(f"out/{n}.png", "wb").write(adb("exec-out", "screencap", "-p", roh=True))
+
+
+def knoten():
+    sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
+    out = []
+    for n in re.findall(r"<node [^>]*>", sh("cat /sdcard/ui.xml")):
+        a = {k: html.unescape(v) for k, v in re.findall(r'([\w-]+)="([^"]*)"', n)}
+        x = list(map(int, re.findall(r"-?\d+", a["bounds"])))
+        a["mitte"] = ((x[0] + x[2]) // 2, (x[1] + x[3]) // 2)
+        a["was"] = " ".join(filter(None, [a.get("text"), a.get("content-desc"), a.get("hint")]))
+        out.append(a)
+    return out
+
+
+def finde(muster, sek=40, wischen=False):
+    ende = time.time() + sek
+    while time.time() < ende:
+        alle = knoten()
+        for n in alle:
+            if re.search(muster, n["was"]):
+                return n
+        if wischen:
+            sh("input swipe 540 1500 540 1000 400")
+        time.sleep(1)
+    bild("fehler")
+    raise SystemExit(f"FEHLER nicht gefunden: {muster}\nSichtbar: {[n['was'] for n in alle if n['was']]}")
+
+
+def tippe(muster, **k):
+    x, y = finde(muster, **k)["mitte"]
+    sh(f"input tap {x} {y}")
+    time.sleep(1.5)
+
+
+def feld(i, text):
+    f = [n for n in knoten() if n["class"].endswith("EditText")]
+    x, y = f[i]["mitte"]
+    sh(f"input tap {x} {y}")
+    time.sleep(1)
+    sh(f"input text '{text}'")
+    sh("input keyevent 111")  # Tastatur zu
+    time.sleep(1)
+
+
+def stand():
+    x = sh(f"cat /data/data/{PKG}/shared_prefs/FlutterSharedPreferences.xml")
+    return json.loads(html.unescape(re.search(r'name="flutter.stand-1">(.*?)</string>', x, re.S)[1]))
+
+
+def striche(n, was):
+    for _ in range(15):
+        d = stand()["deckel"]
+        da = len(d[-1]["items"]) if d else 0
+        if da == n:
+            return print("ok ", was, flush=True)
+        time.sleep(1)
+    bild("fehler")
+    raise SystemExit(f"FEHLER {was}: {da} statt {n} Striche")
+
+
+def start():
+    sh(f"am start -W -n {PKG}/.MainActivity")
+    time.sleep(3)
+
+
+server = http.server.ThreadingHTTPServer(("", 8098), functools.partial(http.server.SimpleHTTPRequestHandler, directory=ORDNER))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+try:
+    adb("root"); time.sleep(3); adb("wait-for-device")
+    sh("settings put global verifier_verify_adb_installs 0; settings put global package_verifier_enable 0")
+    print(adb("install", f"{ORDNER}/9.0.1.apk"))
+    sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
+    start(); finde("Wo sitzt du"); bild("1-start")
+    feld(0, "Linde"); feld(1, "Pils")
+    sh("input swipe 540 1500 540 900 400"); time.sleep(1)
+    feld(-1, "4.80")
+    tippe("Deckel anfangen", wischen=True)
+    tippe("Pils.*anschreiben"); striche(1, "Strich in der App"); bild("2-deckel")
+
+    tippe("^Mehr"); tippe("^Widgets"); finde("Noch eins"); time.sleep(2); bild("3-widgets")
+    tippe("Zum Startbildschirm"); time.sleep(2); bild("4-anheften")
+    tippe("(?i)add (to home screen|automatically)|^add$|hinzuf")
+    time.sleep(3); sh("input keyevent 3"); time.sleep(3)
+    tippe("Pils anschreiben"); striche(2, "Strich im Widget bei offener App"); bild("5-startbildschirm")
+    start(); finde("2 Striche"); print("ok  App zeigt den Strich vom Widget", flush=True)
+    sh("input keyevent 3"); time.sleep(2); sh(f"am kill {PKG}"); time.sleep(1)
+    tippe("Pils anschreiben"); striche(3, "Strich im Widget bei beendeter App")
+    tippe("einen Strich weg"); striche(2, "Strich im Widget weggenommen")
+
+    start(); finde("2 Striche"); tippe("^Mehr"); tippe("9.0.2 ist da|Nach Updates suchen"); finde("Testupdate"); bild("6-update")
+    tippe("Jetzt aktualisieren"); time.sleep(3); bild("7-installieren")
+    tippe("(?i)^(update|install|aktualisieren|installieren)$")
+    for _ in range(60):
+        if "9.0.2" in sh(f"dumpsys package {PKG} | grep versionName"): break
+        time.sleep(1)
+    else: raise SystemExit("FEHLER Update nicht eingespielt")
+    print("ok  Update eingespielt", flush=True)
+    sh("input keyevent 3"); time.sleep(2)
+    start(); finde("2 Striche"); striche(2, "Deckel nach dem Update noch da")
+    tippe("Zahlen, bitte"); finde("9,60"); bild("8-zahlen"); tippe("Bezahlt, Deckel ist zu", wischen=True)
+    time.sleep(2); assert stand()["deckel"][-1]["closed"]; print("ok  Bezahlt")
+    ab = [l for l in adb("logcat", "-b", "crash", "-d").splitlines() if PKG in l]
+    if ab: raise SystemExit("FEHLER Absturz:\n" + "\n".join(ab))
+    print("ALLES OK")
+except BaseException:
+    bild("fehler")
+    print(adb("logcat", "-b", "crash", "-d")[-3000:])
+    raise

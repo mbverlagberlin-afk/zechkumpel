@@ -59,12 +59,10 @@ class FakeHandy extends Handy {
   Future<void> installieren(File f) async => installiert.add(f.path);
 }
 
-const basis =
-    'https://github.com/mbverlagberlin-afk/zechkumpel/releases/download';
 String manifest(int build, String sha, [String? apk]) => jsonEncode({
   'version': '1.2.0',
   'build': build,
-  'apk': apk ?? '$basis/v1.2.0/Zechkumpel.apk',
+  'apk': apk ?? '${Handy.basis}Zechkumpel-1.2.0.apk',
   'sha256': sha,
   'neu': ['Schönere Gläser', 'Neues Widget'],
 });

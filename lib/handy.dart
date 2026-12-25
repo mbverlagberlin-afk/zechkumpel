@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 
 typedef AppInfo = ({String version, int build, bool store, String ordner});
 
-/// Beschreibung der neuesten Fassung, liegt als version.json bei jeder Veröffentlichung.
+/// Beschreibung der neuesten Fassung, liegt als version.json neben der APK.
 class Neuheit {
   Neuheit(this.version, this.build, this.apk, this.sha256, this.neu);
   final String version, sha256;
@@ -19,10 +19,8 @@ class Neuheit {
   static Neuheit parse(String body) {
     final j = jsonDecode(body) as Map;
     final u = Uri.parse(j['apk'] as String);
-    // Nur Dateien aus den eigenen Veröffentlichungen annehmen.
-    if (u.scheme != 'https' ||
-        u.host != 'github.com' ||
-        !u.path.startsWith('/${Handy.projekt}/releases/download/')) {
+    // Nur Dateien von der eigenen Update-Adresse annehmen.
+    if (!u.toString().startsWith(Handy.basis)) {
       throw const FormatException('fremde Adresse');
     }
     return Neuheit(
@@ -38,10 +36,13 @@ class Neuheit {
 /// Alles, was nur das Handy selbst kann: Widgets und Updates. In Tests austauschbar.
 class Handy {
   Handy({http.Client? client}) : _http = client ?? http.Client();
-  static const projekt = 'mbverlagberlin-afk/zechkumpel';
-  static final adresse = Uri.parse(
-    'https://github.com/$projekt/releases/latest/download/version.json',
+
+  /// Eigene Update-Adresse. Nur der Test auf GitHub setzt eine andere.
+  static const basis = String.fromEnvironment(
+    'UPDATE_BASIS',
+    defaultValue: 'https://mbverlagberlin-afk.github.io/zechkumpel/update/',
   );
+  static final adresse = Uri.parse('${basis}version.json');
   static const _k = MethodChannel('zechkumpel/handy');
   final http.Client _http;
 

@@ -35,6 +35,10 @@ android {
         versionName = flutter.versionName
     }
 
+    // Verkleinert den Download auf etwa die Hälfte
+    packaging.jniLibs.useLegacyPackaging = true
+    if (project.hasProperty("nurArm")) packaging.jniLibs.excludes += "lib/x86*/**"
+
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     signingConfigs {

@@ -1,0 +1,27 @@
+# Stellt das Android-Update online. Prüft vorher Signatur und Prüfsumme.
+name: Update online stellen
+on:
+  push: { branches: [main], paths: ["update/**", ".github/workflows/web.yml"] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update prüfen und bereitlegen
+        run: |
+          APK=$(ls update/*.apk)
+          [ "$(jq -r .apk update/version.json)" = "https://mbverlagberlin-afk.github.io/zechkumpel/$APK" ]
+          [ "$(sha256sum "$APK" | cut -d' ' -f1)" = "$(jq -r .sha256 update/version.json)" ]
+          $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs "$APK" | grep -q "SHA-256 digest: $(cat android/signatur.sha256)"
+          mkdir -p web && cp -r update web/update
+          cp "$APK" web/update/Zechkumpel.apk
+          echo '<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Zechkumpel</title><meta http-equiv="refresh" content="0;url=https://oneberlinmedia.de/app-store/#zechkumpel"><a href="https://oneberlinmedia.de/app-store/#zechkumpel">Zechkumpel im App Store von OneBerlinMedia</a></html>' > web/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web }
+      - id: d
+        uses: actions/deploy-pages@v4
