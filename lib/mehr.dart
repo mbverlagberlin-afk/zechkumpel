@@ -68,6 +68,19 @@ class _MehrSheetState extends State<MehrSheet> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _play() async {
+    setState(() => stand = 'Suche läuft …');
+    String s;
+    try {
+      s = await widget.handy.playUpdate()
+          ? 'Eine neue Fassung ist da'
+          : 'Du hast die neueste Fassung.';
+    } catch (_) {
+      s = 'Gerade nicht erreichbar. Versuch es später noch mal.';
+    }
+    if (mounted) setState(() => stand = s);
+  }
+
   void _zeigen() => sheet(context, UpdateSheet(widget.handy, info!, neu!));
 
   @override
@@ -85,7 +98,12 @@ class _MehrSheetState extends State<MehrSheet> with WidgetsBindingObserver {
             end: Icon(Icons.chevron_right, color: l.ink),
           ),
           if (i.store)
-            Line('Version ${i.version}', 'Updates kommen über den Play Store')
+            Line(
+              'Nach Updates suchen',
+              stand ?? 'Version ${i.version} aus dem Play Store',
+              onTap: _play,
+              end: Icon(Icons.refresh, color: l.ink),
+            )
           else ...[
             Line(
               neu == null
@@ -167,7 +185,10 @@ class DatenschutzSheet extends StatelessWidget {
       'Nur wenn du es erlaubst: Beim Öffnen vergleicht die App deinen Standort auf dem Handy mit deinen gemerkten Kneipen. Suchst du Kneipen in der Nähe, geht dein Standort, auf etwa zehn Meter gerundet, an den Kartendienst Overpass (overpass-api.de) von OpenStreetMap. Der sieht dabei auch deine IP-Adresse.',
     ),
     if (Handy.play)
-      ('Updates', 'Updates kommen über den Google Play Store.')
+      (
+        'Updates',
+        'Nach neuen Fassungen fragt die App beim Google Play Store. Dafür gilt die Datenschutzerklärung von Google.',
+      )
     else
       (
         'Updates',

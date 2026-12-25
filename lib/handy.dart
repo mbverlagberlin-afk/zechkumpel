@@ -50,7 +50,7 @@ class Handy {
     defaultValue: 'https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/',
   );
 
-  /// Fassung für den Play Store, dort sind eigene Updates verboten.
+  /// Fassung für den Play Store, dort laufen die Updates über Googles Update-Funktion.
   static const play = bool.fromEnvironment('PLAY');
   static final adresse = Uri.parse('${basis}version.json');
   static const _k = MethodChannel('zechkumpel/handy');
@@ -130,6 +130,10 @@ class Handy {
     }
     return f;
   }
+
+  /// Play Store: true heißt, es gibt etwas Neues und Googles Fenster geht auf.
+  Future<bool> playUpdate() async =>
+      (await _k.invokeMethod<bool>('playUpdate'))!;
 
   /// Schaltet Updates im Hintergrund ein oder aus.
   Future<void> auto(bool an) async {

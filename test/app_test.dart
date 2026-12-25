@@ -28,7 +28,8 @@ class FakeOrt extends Ort {
 class FakeHandy extends Handy {
   FakeHandy({this.neu, this.kaputt = false, this.pin = true});
   Neuheit? neu;
-  bool kaputt, pin, fehlt = false;
+  bool kaputt, pin, fehlt = false, store = false, playNeu = false;
+  int gesucht = 0;
   final auto_ = <bool>[];
   int erlaubt = 0;
   int aufgefrischt = 0;
@@ -54,7 +55,13 @@ class FakeHandy extends Handy {
 
   @override
   Future<AppInfo?> info() async =>
-      (version: '1.1.0', build: 2, store: false, fehlt: fehlt, ordner: '/tmp');
+      (version: '1.1.0', build: 2, store: store, fehlt: fehlt, ordner: '/tmp');
+  @override
+  Future<bool> playUpdate() async {
+    gesucht++;
+    return kaputt ? throw const HttpException('404') : playNeu;
+  }
+
   @override
   Future<Neuheit?> suchen(AppInfo i) async =>
       kaputt ? throw const HttpException('404') : neu;
@@ -473,6 +480,25 @@ void main() {
       expect(t.takeException(), null);
     });
   }
+
+  testWidgets('Play Store: Updates laufen über Google', (t) async {
+    phone(t);
+    final s = await fresh(), h = FakeHandy()..store = true;
+    s.places = [Place('a', 'Linde', drinks: [], fav: null)];
+    await t.pumpWidget(ZechkumpelApp(s, h, ort: FakeOrt(null)));
+    await t.pumpAndSettle();
+    expect(h.gesucht, 1);
+    await t.tap(find.byTooltip('Mehr'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Nach Updates suchen'));
+    await t.pumpAndSettle();
+    expect(find.text('Du hast die neueste Fassung.'), findsOneWidget);
+    h.playNeu = true;
+    await t.tap(find.text('Nach Updates suchen'));
+    await t.pumpAndSettle();
+    expect(find.text('Eine neue Fassung ist da'), findsOneWidget);
+    expect(h.gesucht, 3);
+  });
 
   testWidgets('Datenschutz steht in der App', (t) async {
     phone(t, const Size(320, 640));

@@ -78,6 +78,7 @@ flutter {
 
 dependencies {
     implementation("androidx.core:core:1.18.0")
+    if (play) implementation("com.google.android.play:app-update:2.1.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
 }

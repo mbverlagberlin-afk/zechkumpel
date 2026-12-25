@@ -171,8 +171,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
     _geschaut = jetzt;
     final i = await widget.handy.info();
-    if (i == null || i.store) return;
+    if (i == null) return;
     try {
+      if (i.store) {
+        await widget.handy.playUpdate();
+        return;
+      }
       final n = await widget.handy.suchen(i);
       if (n == null || !mounted) return;
       setState(() => _neu = n);

@@ -37,7 +37,7 @@ Mit dem Push ist die Version online, im Store und für installierte Apps. GitHub
 
 ### Fassung für den Google Play Store
 
-Google verbietet Apps aus dem Play Store eigene Updates. `werkzeug/play.sh` baut deshalb eine Fassung ohne Updater
+Apps aus dem Play Store dürfen sich nur über Googles Update-Funktion aktualisieren. `werkzeug/play.sh` baut dafür eine eigene Fassung
 (`--dart-define=PLAY=true`), prüft sie und legt sie als AAB in `fertig/` ab. Vorher in `pubspec.yaml` die Zahl hinter dem
 Plus erhöhen. Texte, Bilder und Anleitung liegen in `store/play/`. Zum Hochladen dient ein eigener Schlüssel
 (`android/play-upload.p12`, `android/play-key.properties`), auch er kommt nie ins Repository.
