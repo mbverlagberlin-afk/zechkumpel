@@ -1,11 +1,11 @@
 {
-  "version": "1.1.0",
-  "build": 2,
-  "apk": "https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/Zechkumpel-1.1.0.apk",
-  "size": 16817304,
-  "sha256": "00a3a044b1e5a916355d01e2b262d9144cb696dc7b6ca91f301b66c378b045c3",
+  "version": "1.2.0",
+  "build": 3,
+  "apk": "https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/Zechkumpel-1.2.0.apk",
+  "size": 16822160,
+  "sha256": "6a8e4a7ffbb5cd13b6a1d068c817086cf696863291b05cae5d60ee5354e610a4",
   "neu": [
-    "Drei Widgets zum Anschreiben direkt vom Startbildschirm",
-    "Die App meldet neue Versionen und spielt sie auf Wunsch ein"
+    "Updates kommen jetzt von selbst, ab Android 12 ohne Nachfrage",
+    "Einmal unter Mehr erlauben, dann läuft es im WLAN allein"
   ]
 }
