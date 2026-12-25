@@ -45,6 +45,12 @@ def finde(muster, sek=40, wischen=False):
         for n in alle:
             if re.search(muster, n["was"]):
                 return n
+        if any("isn't responding" in n["was"] and "Zechkumpel" not in n["was"] for n in alle):
+            for n in alle:  # Der Emulator ist langsam, das hat nichts mit der App zu tun
+                if n["was"] == "Wait":
+                    sh("input tap %d %d" % n["mitte"])
+            time.sleep(3)
+            continue
         if wischen:
             sh("input swipe 540 1500 540 1000 400")
         time.sleep(1)
