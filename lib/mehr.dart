@@ -131,15 +131,6 @@ class _MehrSheetState extends State<MehrSheet> with WidgetsBindingObserver {
           style: ui(14, color: l.soft),
         ),
         TextButton(
-          onPressed: () => sheet(context, const DatenschutzSheet()),
-          style: TextButton.styleFrom(
-            padding: EdgeInsets.zero,
-            foregroundColor: l.soft,
-            textStyle: ui(14),
-          ),
-          child: const Text('Datenschutz'),
-        ),
-        TextButton(
           onPressed: () =>
               showLicensePage(context: context, applicationName: 'Zechkumpel'),
           style: TextButton.styleFrom(
@@ -149,53 +140,6 @@ class _MehrSheetState extends State<MehrSheet> with WidgetsBindingObserver {
           ),
           child: const Text('Lizenzen'),
         ),
-      ],
-    );
-  }
-}
-
-class DatenschutzSheet extends StatelessWidget {
-  const DatenschutzSheet({super.key});
-
-  static const _text = [
-    (
-      'Auf deinem Handy',
-      'Kneipen, Getränke, Preise und Deckel bleiben in der App auf diesem Handy. Es gibt kein Konto, keine Werbung und keine Auswertung.',
-    ),
-    (
-      'Standort',
-      'Nur wenn du es erlaubst: Beim Öffnen vergleicht die App deinen Standort auf dem Handy mit deinen gemerkten Kneipen. Suchst du Kneipen in der Nähe, geht dein Standort, auf etwa zehn Meter gerundet, an den Kartendienst Overpass (overpass-api.de) von OpenStreetMap. Der sieht dabei auch deine IP-Adresse.',
-    ),
-    if (Handy.play)
-      ('Updates', 'Updates kommen über den Google Play Store.')
-    else
-      (
-        'Updates',
-        'Nach neuen Fassungen fragt die App bei GitHub, das dabei deine IP-Adresse sieht. Das kannst du unter „Mehr“ abschalten.',
-      ),
-    (
-      'Löschen',
-      'Alles ist weg, wenn du die App entfernst oder in Android ihre Daten löschst.',
-    ),
-    (
-      'Kontakt',
-      'Verantwortlich ist OneBerlinMedia. Anschrift und ausführliche Fassung: oneberlinmedia.de/app-store/zechkumpel-datenschutz, E-Mail: kontakt@oneberlinmedia.de',
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final l = Look.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Head('Datenschutz'),
-        for (final (titel, text) in _text) ...[
-          Text(titel, style: ui(17, w: 700, color: l.ink)),
-          const SizedBox(height: 4),
-          SelectableText(text, style: ui(16, color: l.ink)),
-          const SizedBox(height: 16),
-        ],
       ],
     );
   }
@@ -238,7 +182,9 @@ class _UpdateSheetState extends State<UpdateSheet> {
       _fehler('Die Datei kam nicht heil an. Bitte noch mal versuchen.');
     } catch (_) {
       _fehler(
-        datei == null ? 'Das Laden hat nicht geklappt. Hast du gerade Netz?' : 'Android hat das Update nicht angenommen. Bitte noch mal versuchen.',
+        datei == null
+            ? 'Das Laden hat nicht geklappt. Hast du gerade Netz?'
+            : 'Android hat das Update nicht angenommen. Bitte noch mal versuchen.',
       );
     }
   }
@@ -295,7 +241,10 @@ class _UpdateSheetState extends State<UpdateSheet> {
             style: ui(16, w: 600, color: l.ink),
           ),
         ] else if (spielt)
-          Text('Wird eingespielt …', style: ui(16, w: 600, color: l.ink))
+          Text(
+            'Wird eingespielt …',
+            style: ui(16, w: 600, color: l.ink),
+          )
         else
           BigButton(
             datei == null ? 'Jetzt aktualisieren' : 'Installieren',

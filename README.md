@@ -35,13 +35,6 @@ gerundete Standort an overpass-api.de (OpenStreetMap).
 
 Mit dem Push ist die Version online, im Store und für installierte Apps. GitHub prüft Signatur und Prüfsumme nach.
 
-### Fassung für den Google Play Store
-
-Google verbietet Apps aus dem Play Store eigene Updates. `werkzeug/play.sh` baut deshalb eine Fassung ohne Updater
-(`--dart-define=PLAY=true`), prüft sie und legt sie als AAB in `fertig/` ab. Vorher in `pubspec.yaml` die Zahl hinter dem
-Plus erhöhen. Texte, Bilder und Anleitung liegen in `store/play/`. Zum Hochladen dient ein eigener Schlüssel
-(`android/play-upload.p12`, `android/play-key.properties`), auch er kommt nie ins Repository.
-
 `android/zapfstrich.jks` und `android/key.properties` sind der Signaturschlüssel und liegen absichtlich nicht im
 Repository. Ohne ihn lassen sich keine Updates über die installierte App einspielen. Sicher aufbewahren, nie
 veröffentlichen.

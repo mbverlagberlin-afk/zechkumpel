@@ -49,9 +49,6 @@ class Handy {
     'UPDATE_BASIS',
     defaultValue: 'https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/',
   );
-
-  /// Fassung für den Play Store, dort sind eigene Updates verboten.
-  static const play = bool.fromEnvironment('PLAY');
   static final adresse = Uri.parse('${basis}version.json');
   static const _k = MethodChannel('zechkumpel/handy');
   final http.Client _http;
@@ -98,7 +95,6 @@ class Handy {
 
   /// null heißt: Es gibt nichts Neueres. Fehler gehen an den Aufrufer.
   Future<Neuheit?> suchen(AppInfo i) async {
-    if (play) return null;
     final r = await _http.get(adresse).timeout(const Duration(seconds: 12));
     if (r.statusCode != 200) throw HttpException('HTTP ${r.statusCode}');
     final n = Neuheit.parse(utf8.decode(r.bodyBytes));
@@ -133,7 +129,7 @@ class Handy {
 
   /// Schaltet Updates im Hintergrund ein oder aus.
   Future<void> auto(bool an) async {
-    if (!android || play) return;
+    if (!android) return;
     try {
       await _k.invokeMethod<void>('auto', {'an': an, 'basis': basis});
     } catch (_) {}

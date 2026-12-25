@@ -286,13 +286,7 @@ void main() {
   test('Update: suchen, laden, prüfen', () async {
     final apk = utf8.encode('neue App' * 1000),
         ordner = Directory.systemTemp.createTempSync();
-    final i = (
-      version: '1.1.0',
-      build: 2,
-      store: false,
-      fehlt: false,
-      ordner: ordner.path,
-    );
+    final i = (version: '1.1.0', build: 2, store: false, fehlt: false, ordner: ordner.path);
     var antwort = manifest(3, sha256.convert(apk).toString());
     var status = 200;
     final h = Handy(
@@ -471,69 +465,6 @@ void main() {
       await t.tap(find.text('Zahlen, bitte'));
       await t.pumpAndSettle();
       expect(t.takeException(), null);
-    });
-  }
-
-  testWidgets('Datenschutz steht in der App', (t) async {
-    phone(t, const Size(320, 640));
-    final s = await fresh();
-    s.places = [Place('a', 'Linde', drinks: [], fav: null)];
-    await t.pumpWidget(ZechkumpelApp(s, FakeHandy(), ort: FakeOrt(null)));
-    await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Mehr'));
-    await t.pumpAndSettle();
-    await t.ensureVisible(find.text('Datenschutz'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Datenschutz'));
-    await t.pumpAndSettle();
-    expect(find.textContaining('overpass-api.de'), findsOneWidget);
-    expect(find.textContaining('GitHub'), findsOneWidget);
-    await shot(t, 'datenschutz');
-    expect(t.takeException(), null);
-  });
-
-  // Bilder für den Play Store: flutter test --dart-define=shots=true --update-goldens --name Play-Bilder
-  if (shots) {
-    testWidgets('Play-Bilder', (t) async {
-      phone(t);
-      addTearDown(t.platformDispatcher.clearAllTestValues);
-      final s = await fresh();
-      final d = [
-        Drink('1', 'Pils 0,5', 480),
-        Drink('2', 'Currywurst', 650),
-        Drink('3', 'Cola 0,3', 340),
-        Drink('4', 'Kaffee', 280),
-        Drink('5', 'Rotwein 0,2', 620),
-      ];
-      final p = Place('a', 'Zur alten Linde', drinks: d, fav: '1');
-      s.places = [p];
-      for (final i in [0, 1, 2, 0, 1, 3]) {
-        s.add(p, d[i]);
-      }
-      Future<void> zeig(String n) async {
-        await t.pumpAndSettle();
-        await shot(t, n);
-      }
-
-      await t.pumpWidget(ZechkumpelApp(s, FakeHandy(), ort: FakeOrt(null)));
-      await zeig('play-deckel');
-      await t.tap(find.text('Zahlen, bitte'));
-      await t.pumpAndSettle();
-      await t.tap(find.byTooltip('Eine Person mehr'));
-      await zeig('play-rechnung');
-      await t.tap(find.text('Schließen'));
-      await t.pumpAndSettle();
-      await t.tap(find.byTooltip('Mehr'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Widgets'));
-      await zeig('play-widgets');
-      t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-      await t.tap(find.text('Schließen').last);
-      await t.pumpAndSettle();
-      if (find.text('Schließen').evaluate().isNotEmpty) {
-        await t.tap(find.text('Schließen').last);
-      }
-      await zeig('play-nacht');
     });
   }
 }
