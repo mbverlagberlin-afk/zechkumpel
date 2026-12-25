@@ -5,7 +5,7 @@ Von [OneBerlinMedia](https://oneberlinmedia.de/app-store/).
 Dein Bierdeckel fürs Handy. Flutter-App für Android und iPhone, ohne Werbung und ohne Konto.
 
 **Herunterladen (Android):**
-[Zechkumpel.apk](https://mbverlagberlin-afk.github.io/zechkumpel/update/Zechkumpel.apk)
+[Zechkumpel.apk](https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/Zechkumpel.apk)
 auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Spätere Updates meldet die App selbst.
 
 ## Was sie kann
@@ -32,7 +32,7 @@ gerundete Standort an overpass-api.de (OpenStreetMap).
 2. `werkzeug/veroeffentlichen.sh "Was ist neu" "Noch etwas Neues"` baut und signiert die APK und legt sie in `update/` ab.
 3. Committen und pushen.
 
-GitHub prüft Signatur und Prüfsumme und stellt das Update online. Installierte Apps melden es beim nächsten Öffnen.
+Mit dem Push ist die Version online, im Store und für installierte Apps. GitHub prüft Signatur und Prüfsumme nach.
 
 `android/zapfstrich.jks` und `android/key.properties` sind der Signaturschlüssel und liegen absichtlich nicht im
 Repository. Ohne ihn lassen sich keine Updates über die installierte App einspielen. Sicher aufbewahren, nie

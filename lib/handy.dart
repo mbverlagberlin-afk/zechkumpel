@@ -40,7 +40,7 @@ class Handy {
   /// Eigene Update-Adresse. Nur der Test auf GitHub setzt eine andere.
   static const basis = String.fromEnvironment(
     'UPDATE_BASIS',
-    defaultValue: 'https://mbverlagberlin-afk.github.io/zechkumpel/update/',
+    defaultValue: 'https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/',
   );
   static final adresse = Uri.parse('${basis}version.json');
   static const _k = MethodChannel('zechkumpel/handy');

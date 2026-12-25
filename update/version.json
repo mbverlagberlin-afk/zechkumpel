@@ -1,9 +1,9 @@
 {
   "version": "1.1.0",
   "build": 2,
-  "apk": "https://mbverlagberlin-afk.github.io/zechkumpel/update/Zechkumpel-1.1.0.apk",
-  "size": 16817276,
-  "sha256": "d6ed24256f3db71383ed24ef4574e62cb9f22584bef998867875db90d9887423",
+  "apk": "https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/Zechkumpel-1.1.0.apk",
+  "size": 16817304,
+  "sha256": "00a3a044b1e5a916355d01e2b262d9144cb696dc7b6ca91f301b66c378b045c3",
   "neu": [
     "Drei Widgets zum Anschreiben direkt vom Startbildschirm",
     "Die App meldet neue Versionen und spielt sie auf Wunsch ein"

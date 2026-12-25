@@ -12,5 +12,6 @@ apk="update/Zechkumpel-$version.apk"
 cp build/app/outputs/flutter-apk/app-release.apk "$apk"
 "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk" 2>/dev/null \
   | grep -q "SHA-256 digest: $(cat android/signatur.sha256)" || { echo "Falscher Signaturschlüssel"; exit 1; }
-python3 werkzeug/version_json.py "$apk" "$version" "$build" https://mbverlagberlin-afk.github.io/zechkumpel/update/ "$@"
+python3 werkzeug/version_json.py "$apk" "$version" "$build" https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/ "$@"
+cp "$apk" update/Zechkumpel.apk # fester Name für den Store
 echo "Zechkumpel $version liegt in update/"

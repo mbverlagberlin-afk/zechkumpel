@@ -1,0 +1,16 @@
+# Prüft Signatur und Prüfsumme der veröffentlichten Version.
+name: Update prüfen
+on:
+  push: { branches: [main], paths: ["update/**", ".github/workflows/update.yml"] }
+permissions: { contents: read }
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          APK=update/Zechkumpel-$(jq -r .version update/version.json).apk
+          [ "$(jq -r .apk update/version.json)" = "https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/$APK" ]
+          [ "$(sha256sum "$APK" | cut -d' ' -f1)" = "$(jq -r .sha256 update/version.json)" ]
+          cmp "$APK" update/Zechkumpel.apk
+          $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs "$APK" | grep -q "SHA-256 digest: $(cat android/signatur.sha256)"
