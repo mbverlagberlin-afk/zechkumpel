@@ -8,7 +8,7 @@ An der App wird nichts geändert: Alle Funktionen und Zugriffe bleiben. Die Zust
 | App-Name | Zechkumpel |
 | Paketname | `de.zechkumpel.app` |
 | Version | 1.2.1 (Versionscode 4) |
-| Datei | `Zechkumpel-1.2.1-play.aab` |
+| Datei | [Zechkumpel-1.2.1-play.aab](https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/app-dateien/Zechkumpel-1.2.1-play.aab) |
 | Sprache | Deutsch – de-DE |
 | Art | App, kostenlos |
 | Kategorie | Essen & Trinken |
