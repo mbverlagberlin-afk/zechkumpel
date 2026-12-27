@@ -2,7 +2,7 @@
 
 Von [OneBerlinMedia](https://oneberlinmedia.de/app-store/).
 
-Dein Bierdeckel fürs Handy. Flutter-App für Android und iPhone, ohne Werbung und ohne Konto.
+Dein Bierdeckel fürs Handy. Flutter-App für Android und iPhone, ohne Konto, mit einem Werbebanner von oneberlinmedia.de.
 
 **Herunterladen (Android):**
 [Zechkumpel.apk](https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/Zechkumpel.apk)

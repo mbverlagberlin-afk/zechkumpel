@@ -45,6 +45,14 @@ class FakeHandy extends Handy {
     return pin;
   }
 
+  Werbung? banner;
+  final geoeffnet = <String>[];
+  @override
+  Future<Werbung?> werbung() async => banner;
+  @override
+  Future<void> gesehen(Werbung w) async {}
+  @override
+  Future<void> oeffnen(String url) async => geoeffnet.add(url);
   @override
   Future<void> auto(bool an) async => auto_.add(an);
   @override
@@ -233,6 +241,48 @@ void main() {
     expect(s.old, isEmpty);
     await tap(find.text('Rückgängig'));
     expect(s.old.length, 1);
+  });
+
+  testWidgets('Werbebanner auf der Startseite', (t) async {
+    phone(t);
+    final h = FakeHandy()
+      ..banner = (
+        nr: 7,
+        marke: 'Eigenwerbung',
+        titel: 'Testbanner',
+        url: 'https://oneberlinmedia.de/?zhk_klick=7',
+        bild: File('assets/widgets/karte.png').readAsBytesSync(),
+      );
+    await t.pumpWidget(ZechkumpelApp(await fresh(), h, ort: FakeOrt(null)));
+    await t.pumpAndSettle();
+    expect(find.text('Eigenwerbung'), findsOneWidget);
+    await t.tap(find.text('Eigenwerbung'));
+    expect(h.geoeffnet, ['https://oneberlinmedia.de/?zhk_klick=7']);
+  });
+
+  test('Werbebanner holen und zählen', () async {
+    final rufe = <String>[];
+    final h = Handy(
+      client: MockClient((r) async {
+        rufe.add(r.url.path);
+        if (r.url.path.endsWith('.png')) return http.Response.bytes([1], 200);
+        if (r.url.path.endsWith('hit')) return http.Response('{}', 200);
+        return http.Response(
+          '{"banner":{"ad":7,"label":"Anzeige","title":"T","url":"https://oneberlinmedia.de/x","image":"https://oneberlinmedia.de/b.png"}}',
+          200,
+        );
+      }),
+    );
+    final w = (await h.werbung())!;
+    expect(w.nr, 7);
+    await h.werbung();
+    await h.gesehen(w);
+    await h.gesehen(w);
+    expect(rufe.length, 3);
+    final leer = Handy(
+      client: MockClient((_) async => http.Response('{"banner":null}', 200)),
+    );
+    expect(await leer.werbung(), null);
   });
 
   testWidgets('Standort schlägt den richtigen Deckel auf', (t) async {

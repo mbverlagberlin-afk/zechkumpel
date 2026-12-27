@@ -50,7 +50,7 @@ DEINE KNEIPEN
 • Auf Wunsch sucht sie Lokale in deiner Nähe
 
 OHNE HAKEN
-• Kostenlos, ohne Werbung und ohne Konto
+• Kostenlos und ohne Konto
 • Kneipen, Getränke und Rechnungen bleiben auf deinem Handy
 • Der Standort ist freiwillig und wird nur für die Suche in der Nähe übertragen
 
@@ -67,7 +67,7 @@ Natürlich lassen sich auch Kaffee, Cola und Currywurst anschreiben. Zechkumpel 
 
 | Frage | Antwort |
 |---|---|
-| Werbung | Nein |
+| Werbung | Ja (eigenes Banner auf der Startseite, ohne Werbenetzwerk) |
 | App-Zugriff | Alle Funktionen sind ohne besonderen Zugang nutzbar |
 | Zielgruppe | Nur „18 Jahre und älter“ (es geht um Kneipe und Bier) |
 | Werbe-ID | Nein |

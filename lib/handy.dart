@@ -40,6 +40,9 @@ class Neuheit {
   }
 }
 
+/// Werbebanner von oneberlinmedia.de. Welches läuft, entscheidet die Webseite.
+typedef Werbung = ({int nr, String marke, String titel, String url, Uint8List bild});
+
 /// Alles, was nur das Handy selbst kann: Widgets und Updates. In Tests austauschbar.
 class Handy {
   Handy({http.Client? client}) : _http = client ?? http.Client();
@@ -103,6 +106,66 @@ class Handy {
     if (r.statusCode != 200) throw HttpException('HTTP ${r.statusCode}');
     final n = Neuheit.parse(utf8.decode(r.bodyBytes));
     return n.build > i.build ? n : null;
+  }
+
+  static const _seite = 'https://oneberlinmedia.de/wp-json/';
+  Werbung? _werbung;
+  DateTime? _werbungBis;
+  int? _gezaehlt;
+
+  /// Holt das Banner, höchstens alle 30 Minuten. Daten aus der App gehen nicht mit.
+  Future<Werbung?> werbung() async {
+    final bis = _werbungBis;
+    if (bis != null && DateTime.now().isBefore(bis)) return _werbung;
+    var gilt = const Duration(minutes: 5);
+    Werbung? neu;
+    try {
+      final r = await _post('holdir-plus/v1/banner', {'form': 'handy'});
+      if (r.statusCode == 200) {
+        gilt = const Duration(minutes: 30);
+        final b = (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['banner'];
+        if (b is Map && '${b['url']}'.startsWith('https://')) {
+          final bild = await _http
+              .get(Uri.parse(b['image'] as String))
+              .timeout(const Duration(seconds: 15));
+          if (bild.statusCode == 200) {
+            neu = (
+              nr: b['ad'] as int,
+              marke: b['label'] as String,
+              titel: b['title'] as String,
+              url: b['url'] as String,
+              bild: bild.bodyBytes,
+            );
+          }
+        }
+      }
+    } catch (_) {}
+    _werbungBis = DateTime.now().add(gilt);
+    return _werbung = neu;
+  }
+
+  /// Zählt die Einblendung, je Banner einmal pro Start der App.
+  Future<void> gesehen(Werbung w) async {
+    if (_gezaehlt == w.nr) return;
+    _gezaehlt = w.nr;
+    try {
+      await _post('onestream/v1/hit', {'kind': 'view', 'id': w.nr});
+    } catch (_) {}
+  }
+
+  Future<http.Response> _post(String pfad, Map<String, Object> daten) => _http
+      .post(
+        Uri.parse('$_seite$pfad'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(daten),
+      )
+      .timeout(const Duration(seconds: 12));
+
+  /// Öffnet eine Seite im Browser.
+  Future<void> oeffnen(String url) async {
+    try {
+      await _k.invokeMethod<void>('oeffnen', url);
+    } catch (_) {}
   }
 
   /// Lädt die neue Fassung und prüft, ob sie vollständig angekommen ist.

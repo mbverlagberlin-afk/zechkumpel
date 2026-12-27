@@ -156,7 +156,50 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     _whereAmI();
     widget.handy.auto(s.autoUpdate);
     _updates();
+    _werben();
   }
+
+  Werbung? _werbung;
+
+  Future<void> _werben() async {
+    final w = await widget.handy.werbung();
+    if (!mounted) return;
+    setState(() => _werbung = w);
+    if (w != null) widget.handy.gesehen(w);
+  }
+
+  Widget _banner(Look l, Werbung w) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 520),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Material(
+          color: l.foam,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey('werbung'),
+            onTap: () => widget.handy.oeffnen(w.url),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 5, 12, 5),
+                  child: Text(w.marke, style: ui(13, color: l.soft)),
+                ),
+                Image.memory(
+                  w.bild,
+                  semanticLabel: w.titel,
+                  fit: BoxFit.fitWidth,
+                  gaplessPlayback: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   Neuheit? _neu;
   DateTime? _geschaut;
@@ -208,6 +251,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _nachladen().then((_) => _whereAmI());
       _updates();
+      _werben();
     }
   }
 
@@ -293,6 +337,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         child: p == null ? _first(l) : _menu(l, p, t),
                       ),
                     );
+                    final werbung = _werbung == null
+                        ? null
+                        : _banner(l, _werbung!);
                     final end = SizedBox(
                       height: 100 + MediaQuery.paddingOf(context).bottom,
                     );
@@ -304,13 +351,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               children: [
                                 Expanded(child: coaster),
                                 const SizedBox(width: 32),
-                                Expanded(child: Column(children: [card, end])),
+                                Expanded(child: Column(children: [?werbung, card, end])),
                               ],
                             )
                           : Column(
                               children: [
                                 coaster,
                                 const SizedBox(height: 24),
+                                ?werbung,
                                 card,
                                 end,
                               ],

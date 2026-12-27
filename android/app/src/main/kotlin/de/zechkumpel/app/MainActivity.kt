@@ -1,8 +1,11 @@
 package de.zechkumpel.app
 
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -21,6 +24,11 @@ class MainActivity : FlutterActivity() {
                 }
                 "anheften" -> antwort.success(anheften(ruf.arguments as String))
                 "info" -> antwort.success(info())
+                "oeffnen" -> {
+                    val seite = Uri.parse(ruf.arguments as String)
+                    if (seite.scheme == "https") try { startActivity(Intent(Intent.ACTION_VIEW, seite)) } catch (_: ActivityNotFoundException) {}
+                    antwort.success(null)
+                }
                 else -> if (!Updater.ruf(this, ruf, antwort)) antwort.notImplemented()
             }
         }

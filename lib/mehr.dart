@@ -145,7 +145,7 @@ class _MehrSheetState extends State<MehrSheet> with WidgetsBindingObserver {
         ],
         const SizedBox(height: 10),
         Text(
-          'Deine Deckel bleiben auf diesem Handy. Keine Werbung, kein Konto.',
+          'Deine Deckel bleiben auf diesem Handy. Ein Konto brauchst du nicht.',
           style: ui(14, color: l.soft),
         ),
         TextButton(
@@ -178,7 +178,11 @@ class DatenschutzSheet extends StatelessWidget {
   static const _text = [
     (
       'Auf deinem Handy',
-      'Kneipen, Getränke, Preise und Deckel bleiben in der App auf diesem Handy. Es gibt kein Konto, keine Werbung und keine Auswertung.',
+      'Kneipen, Getränke, Preise und Deckel bleiben in der App auf diesem Handy. Es gibt kein Konto und keine Auswertung.',
+    ),
+    (
+      'Werbung',
+      'Auf der Startseite steht ein Banner für unsere eigenen Angebote oder für Firmen, die direkt bei uns gebucht haben. Es kommt von oneberlinmedia.de, dabei wird technisch bedingt deine IP-Adresse übertragen, aber nichts von deinen Deckeln. Werbenetzwerke sind nicht beteiligt. Wir zählen nur, wie oft ein Banner gezeigt und angetippt wird.',
     ),
     (
       'Standort',
