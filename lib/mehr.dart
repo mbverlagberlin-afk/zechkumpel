@@ -182,7 +182,7 @@ class DatenschutzSheet extends StatelessWidget {
     ),
     (
       'Werbung',
-      'Auf der Startseite steht ein Banner für unsere eigenen Angebote oder für Firmen, die direkt bei uns gebucht haben. Es kommt von oneberlinmedia.de, dabei wird technisch bedingt deine IP-Adresse übertragen, aber nichts von deinen Deckeln. Werbenetzwerke sind nicht beteiligt. Wir zählen nur, wie oft ein Banner gezeigt und angetippt wird.',
+      'Auf der Startseite steht ein Banner für unsere eigenen Angebote, für Firmen, die direkt bei uns gebucht haben, oder mit Empfehlungslinks zu anderen Anbietern. Dafür können wir eine Vergütung oder einen Vorteil erhalten. Es kommt von oneberlinmedia.de, dabei wird technisch bedingt deine IP-Adresse übertragen, aber nichts von deinen Deckeln. Werbenetzwerke sind nicht beteiligt. Wir zählen nur, wie oft ein Banner gezeigt und angetippt wird.',
     ),
     (
       'Standort',
