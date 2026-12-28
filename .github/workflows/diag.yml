@@ -1,37 +1,9 @@
-# Testet App und Widgets bei jeder Änderung, auch auf einem echten Android im Emulator.
-name: Android-App
-on:
-  push: { branches: [main], paths-ignore: ["**.md", "update/**", "store/**"] }
-  pull_request:
-  workflow_dispatch:
+name: Diagnose
+on: { push: { branches: ["claude/diagnose-banner"] } }
 permissions: { contents: read }
-concurrency: { group: "app-${{ github.ref }}", cancel-in-progress: true }
 jobs:
-  app:
+  bauen:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with: { flutter-version: 3.50.4, cache: true }
-      - run: flutter pub get
-      - run: flutter analyze && flutter test
-  widgets:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
-      - uses: subosito/flutter-action@v2
-        with: { flutter-version: 3.50.4, cache: true }
-      - uses: gradle/actions/setup-gradle@v4
-      - run: flutter build apk --config-only --debug && cd android && ./gradlew -q :app:testDebugUnitTest
-      - name: Fassung für den Play Store bauen und prüfen
-        run: werkzeug/play.sh
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -47,15 +19,22 @@ jobs:
           printf 'storeFile=test.jks\nstorePassword=testtest\nkeyAlias=test\nkeyPassword=testtest\n' > android/key.properties
           # Der Testserver spricht nur http
           sed -i 's/android:label="Zechkumpel"/& android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
-          for N in 1 2 3; do
+          for N in 1; do
             flutter build apk --release --target-platform android-x64 --build-name 9.0.$N --build-number 900$N --dart-define=UPDATE_BASIS=http://10.0.2.2:8098/
             cp build/app/outputs/flutter-apk/app-release.apk out/update/9.0.$N.apk
             $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs out/update/9.0.$N.apk | grep "certificate SHA-256"
           done
-          python3 werkzeug/version_json.py out/update/9.0.2.apk 9.0.2 9002 http://10.0.2.2:8098/ "Testupdate"
-          cp out/update/version.json out/update/2.json
-          python3 werkzeug/version_json.py out/update/9.0.3.apk 9.0.3 9003 http://10.0.2.2:8098/ "Von selbst"
-          mv out/update/version.json out/update/3.json; cp out/update/2.json out/update/version.json
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out/update/9.0.1.apk }
+  diag:
+    needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out/update }
       - run: pip install -q --break-system-packages pillow
       - name: Beschleunigung für den Emulator freigeben
         run: |
@@ -71,7 +50,4 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: python3 werkzeug/android_test.py out/update
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: testbilder, path: "out/*.*", if-no-files-found: ignore }
+          script: python3 werkzeug/diag.py out/update/9.0.1.apk
