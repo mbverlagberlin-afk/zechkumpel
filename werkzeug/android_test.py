@@ -1,5 +1,5 @@
 """Ein Abend auf einem echten Android: anlegen, anschreiben, Widget benutzen, Update einspielen, bezahlen."""
-import base64, functools, html, http.server, io, json, re, shutil, subprocess, sys, threading, time
+import base64, functools, html, http.server, io, json, re, shutil, subprocess, sys, threading, time, urllib.request
 ORDNER, PKG = sys.argv[1], "de.zechkumpel.app"
 
 
@@ -129,9 +129,6 @@ def warte_auf(version):
 def start():
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(3)
-    vorher, ende = len(fenster), time.time() + 8  # ein laufendes Werbefenster erscheint kurz nach dem Start
-    while len(fenster) == vorher and time.time() < ende:
-        knoten()
 
 
 server = http.server.ThreadingHTTPServer(("", 8098), functools.partial(http.server.SimpleHTTPRequestHandler, directory=ORDNER))
@@ -143,6 +140,19 @@ try:
     sh("settings put global verifier_verify_adb_installs 0; settings put global package_verifier_enable 0")
     print(adb("install", f"{ORDNER}/9.0.1.apk"))
     sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
+    # Erster Start mit echter Werbung: Ein laufendes Werbefenster muss kommen und sich schließen lassen. Danach ohne.
+    q = urllib.request.Request("https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner", b'{"form":"handy","live":true}', {"Content-Type": "application/json", "User-Agent": "Zechkumpel-Test"})
+    laeuft = json.load(urllib.request.urlopen(q, timeout=30))
+    start()
+    ende = time.time() + 60
+    while laeuft["fenster"] and not fenster and time.time() < ende:
+        knoten()
+    if laeuft["fenster"] and not fenster:
+        bild("fehler"); raise SystemExit("FEHLER Werbefenster fehlt")
+    if laeuft["banner"]:
+        finde("Zechkumpel|Kneipen"); time.sleep(3); bild("0-banner")
+    print("ok  Werbung läuft", flush=True)
+    sh(f"settings put global holdir_ohne_werbung 1; am force-stop {PKG}")
     start(); finde("Kneipen in der Nähe suchen"); bild("1-start")
     feld(0, "Linde"); feld(1, "Pils")
     sh("input swipe 540 1500 540 900 400"); time.sleep(1)
