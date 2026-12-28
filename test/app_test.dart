@@ -267,20 +267,31 @@ void main() {
     expect(h.geoeffnet, ['https://oneberlinmedia.de/?zhk_klick=7']);
   });
 
-  test('Werbebanner holen und zählen', () async {
-    final rufe = <String>[];
+  test('Werbebanner holen und zählen, Fenster bleiben weg', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final rufe = <String>[], handy = <String>[];
+    final bote =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const k = MethodChannel('zechkumpel/handy');
+    bote.setMockMethodCallHandler(k, (r) async {
+      handy.add(r.method);
+      return null;
+    });
+    addTearDown(() => bote.setMockMethodCallHandler(k, null));
     final h = Handy(
       client: MockClient((r) async {
         rufe.add(r.url.path);
         if (r.url.path.endsWith('hit')) return http.Response('{}', 200);
         return http.Response(
-          '{"banner":{"ad":7,"label":"Anzeige","title":"T","url":"https://oneberlinmedia.de/x","seite":"https://oneberlinmedia.de/?zhk_live=7"}}',
+          '{"banner":{"ad":7,"label":"Anzeige","title":"T","url":"https://oneberlinmedia.de/x","seite":"https://oneberlinmedia.de/?zhk_live=7"},'
+          '"fenster":{"ad":8,"art":"popup","url":"https://oneberlinmedia.de/y","seite":"https://oneberlinmedia.de/?zhk_live=8"}}',
           200,
         );
       }),
     );
     final w = (await h.werbung())!;
     expect(w.nr, 7);
+    expect(handy, isEmpty);
     await h.werbung();
     await h.gesehen(w);
     await h.gesehen(w);

@@ -121,7 +121,7 @@ class Handy {
   int? _gezaehlt;
 
   /// Holt das Banner, höchstens alle 10 Minuten. Daten aus der App gehen nicht mit.
-  /// Ein Popup oder eine Leiste zeigt Android selbst über der App.
+  /// Nur das Banner auf der Startseite. Werbefenster und Leisten zeigt Zechkumpel mit Absicht nicht.
   Future<Werbung?> werbung() async {
     final bis = _werbungBis;
     if (bis != null && DateTime.now().isBefore(bis)) return _werbung;
@@ -135,7 +135,7 @@ class Handy {
       if (r.statusCode == 200) {
         gilt = const Duration(minutes: 10);
         final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
-        final b = j['banner'], f = j['fenster'];
+        final b = j['banner'];
         if (b is Map && _eigen(b)) {
           neu = (
             nr: b['ad'] as int,
@@ -145,7 +145,6 @@ class Handy {
             seite: b['seite'] as String,
           );
         }
-        if (f is Map && _eigen(f)) await _fenster(jsonEncode(f));
       }
     } catch (_) {}
     _werbungBis = DateTime.now().add(gilt);
@@ -156,12 +155,6 @@ class Handy {
     b['url'],
     b['seite'],
   ].every((u) => '$u'.startsWith('https://oneberlinmedia.de/'));
-
-  Future<void> _fenster(String daten) async {
-    try {
-      await _k.invokeMethod<void>('werbefenster', daten);
-    } catch (_) {}
-  }
 
   /// Zählt die Einblendung, je Banner einmal pro Start der App.
   Future<void> gesehen(Werbung w) async {

@@ -26,9 +26,6 @@ def bild(n):
         pass
 
 
-fenster = []
-
-
 def knoten():
     sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
     out = []
@@ -44,18 +41,6 @@ def knoten():
                 sh("input tap %d %d" % n["mitte"])
         time.sleep(3)
         return knoten()
-    # Ein Werbefenster schließen wie ein Nutzer: Das X liegt innerhalb der Bannerseite, die ihre Höhe als Titel meldet
-    for w in out:
-        if w["was"].startswith("hoehe:"):
-            a, b, c, d = map(int, re.findall(r"-?\d+", w["bounds"]))
-            for n in out:
-                if "Schließen" in (n.get("text"), n.get("content-desc")) and a <= n["mitte"][0] <= c and b <= n["mitte"][1] <= d:
-                    if not fenster:
-                        bild("0-popup")
-                    fenster.append(1)
-                    sh("input tap %d %d" % n["mitte"])
-                    time.sleep(1)
-                    return knoten()
     return out
 
 
@@ -140,17 +125,12 @@ try:
     sh("settings put global verifier_verify_adb_installs 0; settings put global package_verifier_enable 0")
     print(adb("install", f"{ORDNER}/9.0.1.apk"))
     sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
-    # Erster Start mit echter Werbung: Ein laufendes Werbefenster muss kommen und sich schließen lassen. Danach ohne.
+    # Erster Start mit dem echten Banner, danach ohne.
     q = urllib.request.Request("https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner", b'{"form":"handy","live":true}', {"Content-Type": "application/json", "User-Agent": "Zechkumpel-Test"})
     laeuft = json.load(urllib.request.urlopen(q, timeout=30))
     start()
-    ende = time.time() + 60
-    while laeuft["fenster"] and not fenster and time.time() < ende:
-        knoten()
-    if laeuft["fenster"] and not fenster:
-        bild("fehler"); raise SystemExit("FEHLER Werbefenster fehlt")
     if laeuft["banner"]:
-        finde("Zechkumpel|Kneipen"); time.sleep(3); bild("0-banner")
+        finde("^hoehe:[1-9]"); time.sleep(3); bild("0-banner")
     print("ok  Werbung läuft", flush=True)
     sh(f"settings put global holdir_ohne_werbung 1; am force-stop {PKG}")
     start(); finde("Kneipen in der Nähe suchen"); bild("1-start")
