@@ -128,6 +128,9 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 try:
     adb("root"); time.sleep(3); adb("wait-for-device")
     sh("settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null")
+    # Die Play-Dienste starten im frischen Emulator neu. Android beendet dann jede App, deren Banner gerade eine Schrift
+    # von ihnen geladen hat ("DEPENDENCY DIED"). Das kann die App nicht verhindern, für den Test bleiben sie deshalb aus.
+    sh("pm disable-user --user 0 com.google.android.gms")
     sh("pm disable-user --user 0 com.google.android.googlequicksearchbox; input keyevent 3"); time.sleep(20)
     sh("settings put global verifier_verify_adb_installs 0; settings put global package_verifier_enable 0")
     print(adb("install", f"{ORDNER}/9.0.1.apk"))
