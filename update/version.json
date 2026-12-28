@@ -1,11 +1,11 @@
 {
-  "version": "1.2.0",
-  "build": 3,
-  "apk": "https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/Zechkumpel-1.2.0.apk",
-  "size": 16822160,
-  "sha256": "6a8e4a7ffbb5cd13b6a1d068c817086cf696863291b05cae5d60ee5354e610a4",
+  "version": "1.3.2",
+  "build": 7,
+  "apk": "https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/Zechkumpel-1.3.2.apk",
+  "size": 16905528,
+  "sha256": "974f0d0c2b6c19eef52266421accecc4c9627dc2cd29904256c16b4ef948f692",
   "neu": [
-    "Updates kommen jetzt von selbst, ab Android 12 ohne Nachfrage",
-    "Einmal unter Mehr erlauben, dann läuft es im WLAN allein"
+    "Neu: ein Werbebanner auf der Startseite",
+    "Datenschutz steht jetzt in der App unter Mehr"
   ]
 }
