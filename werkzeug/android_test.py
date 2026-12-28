@@ -26,6 +26,9 @@ def bild(n):
         pass
 
 
+fenster = []
+
+
 def knoten():
     sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
     out = []
@@ -41,6 +44,18 @@ def knoten():
                 sh("input tap %d %d" % n["mitte"])
         time.sleep(3)
         return knoten()
+    # Ein Werbefenster schließen wie ein Nutzer: Das X liegt innerhalb der Bannerseite, die ihre Höhe als Titel meldet
+    for w in out:
+        if w["was"].startswith("hoehe:"):
+            a, b, c, d = map(int, re.findall(r"-?\d+", w["bounds"]))
+            for n in out:
+                if "Schließen" in (n.get("text"), n.get("content-desc")) and a <= n["mitte"][0] <= c and b <= n["mitte"][1] <= d:
+                    if not fenster:
+                        bild("0-popup")
+                    fenster.append(1)
+                    sh("input tap %d %d" % n["mitte"])
+                    time.sleep(1)
+                    return knoten()
     return out
 
 
@@ -114,6 +129,9 @@ def warte_auf(version):
 def start():
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(3)
+    vorher, ende = len(fenster), time.time() + 8  # ein laufendes Werbefenster erscheint kurz nach dem Start
+    while len(fenster) == vorher and time.time() < ende:
+        knoten()
 
 
 server = http.server.ThreadingHTTPServer(("", 8098), functools.partial(http.server.SimpleHTTPRequestHandler, directory=ORDNER))
