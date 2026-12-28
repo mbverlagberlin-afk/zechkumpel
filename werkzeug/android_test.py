@@ -111,6 +111,13 @@ def warte_auf(version):
     raise SystemExit(f"FEHLER {version} nicht eingespielt")
 
 
+def warum_weg():
+    """Was Android zum Ende der App protokolliert hat."""
+    z = [l for l in adb("logcat", "-b", "events,system,crash,main", "-d").splitlines()
+         if (PKG in l and re.search("am_|wm_|Killing|died|kill|crash|ANR|Force|exit", l)) or re.search("lowmemorykiller|lmkd|FATAL|F DEBUG|F libc|chromium.*(ERROR|FATAL)|RenderProcess", l)]
+    return "\n".join(l[:260] for l in z[-70:]) + "\n" + sh(f"dumpsys activity exit-info {PKG} | head -40; free -m")
+
+
 def start():
     sh(f"am start -W -n {PKG}/.MainActivity")
     time.sleep(3)
@@ -129,6 +136,14 @@ try:
     q = urllib.request.Request("https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner", b'{"form":"handy","live":true}', {"Content-Type": "application/json", "User-Agent": "Zechkumpel-Test"})
     laeuft = json.load(urllib.request.urlopen(q, timeout=30))
     start()
+    for i in range(1, 7):  # Mehrmals kalt mit Banner starten: Die App muss jedes Mal stehen bleiben
+        time.sleep(7)
+        if PKG not in sh("dumpsys window | grep mCurrentFocus"):
+            bild("fehler"); print(warum_weg())
+            raise SystemExit(f"FEHLER App ist nach Start {i} weg")
+        if i < 6:
+            sh(f"am force-stop {PKG}"); start()
+    print("ok  6 Starts mit Banner", flush=True)
     if laeuft["banner"]:
         finde("^hoehe:[1-9]"); time.sleep(3); bild("0-banner")
     print("ok  Werbung läuft", flush=True)
