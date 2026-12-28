@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:zechkumpel/banner.dart';
 import 'package:zechkumpel/handy.dart';
 import 'package:zechkumpel/look.dart';
 import 'package:zechkumpel/main.dart';
@@ -251,12 +252,18 @@ void main() {
         marke: 'Eigenwerbung',
         titel: 'Testbanner',
         url: 'https://oneberlinmedia.de/?zhk_klick=7',
-        bild: File('assets/widgets/karte.png').readAsBytesSync(),
+        seite: 'https://oneberlinmedia.de/?zhk_live=7',
       );
     await t.pumpWidget(ZechkumpelApp(await fresh(), h, ort: FakeOrt(null)));
     await t.pumpAndSettle();
+    // Beschriftung erst, wenn die Bannerseite ihre Höhe gemeldet hat
+    expect(find.text('Eigenwerbung'), findsNothing);
+    final platz = t.state(find.byType(Bannerplatz)) as dynamic;
+    platz.melden('hoehe', 150);
+    await t.pump();
     expect(find.text('Eigenwerbung'), findsOneWidget);
-    await t.tap(find.text('Eigenwerbung'));
+    expect(t.getSize(find.byKey(const ValueKey('banner'))).height, 150);
+    platz.melden('tippen');
     expect(h.geoeffnet, ['https://oneberlinmedia.de/?zhk_klick=7']);
   });
 
@@ -265,10 +272,9 @@ void main() {
     final h = Handy(
       client: MockClient((r) async {
         rufe.add(r.url.path);
-        if (r.url.path.endsWith('.png')) return http.Response.bytes([1], 200);
         if (r.url.path.endsWith('hit')) return http.Response('{}', 200);
         return http.Response(
-          '{"banner":{"ad":7,"label":"Anzeige","title":"T","url":"https://oneberlinmedia.de/x","image":"https://oneberlinmedia.de/b.png"}}',
+          '{"banner":{"ad":7,"label":"Anzeige","title":"T","url":"https://oneberlinmedia.de/x","seite":"https://oneberlinmedia.de/?zhk_live=7"}}',
           200,
         );
       }),
@@ -278,7 +284,7 @@ void main() {
     await h.werbung();
     await h.gesehen(w);
     await h.gesehen(w);
-    expect(rufe.length, 3);
+    expect(rufe.length, 2);
     final leer = Handy(
       client: MockClient((_) async => http.Response('{"banner":null}', 200)),
     );

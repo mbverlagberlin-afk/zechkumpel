@@ -41,7 +41,14 @@ class Neuheit {
 }
 
 /// Werbebanner von oneberlinmedia.de. Welches läuft, entscheidet die Webseite.
-typedef Werbung = ({int nr, String marke, String titel, String url, Uint8List bild});
+/// [seite] zeigt das Banner so, wie es auf der Webseite angelegt ist.
+typedef Werbung = ({
+  int nr,
+  String marke,
+  String titel,
+  String url,
+  String seite,
+});
 
 /// Alles, was nur das Handy selbst kann: Widgets und Updates. In Tests austauschbar.
 class Handy {
@@ -113,35 +120,47 @@ class Handy {
   DateTime? _werbungBis;
   int? _gezaehlt;
 
-  /// Holt das Banner, höchstens alle 30 Minuten. Daten aus der App gehen nicht mit.
+  /// Holt das Banner, höchstens alle 10 Minuten. Daten aus der App gehen nicht mit.
+  /// Ein Popup oder eine Leiste zeigt Android selbst über der App.
   Future<Werbung?> werbung() async {
     final bis = _werbungBis;
     if (bis != null && DateTime.now().isBefore(bis)) return _werbung;
     var gilt = const Duration(minutes: 5);
     Werbung? neu;
     try {
-      final r = await _post('holdir-plus/v1/banner', {'form': 'handy'});
+      final r = await _post('holdir-plus/v1/banner', {
+        'form': 'handy',
+        'live': true,
+      });
       if (r.statusCode == 200) {
-        gilt = const Duration(minutes: 30);
-        final b = (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['banner'];
-        if (b is Map && '${b['url']}'.startsWith('https://')) {
-          final bild = await _http
-              .get(Uri.parse(b['image'] as String))
-              .timeout(const Duration(seconds: 15));
-          if (bild.statusCode == 200) {
-            neu = (
-              nr: b['ad'] as int,
-              marke: b['label'] as String,
-              titel: b['title'] as String,
-              url: b['url'] as String,
-              bild: bild.bodyBytes,
-            );
-          }
+        gilt = const Duration(minutes: 10);
+        final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
+        final b = j['banner'], f = j['fenster'];
+        if (b is Map && _eigen(b)) {
+          neu = (
+            nr: b['ad'] as int,
+            marke: b['label'] as String,
+            titel: b['title'] as String,
+            url: b['url'] as String,
+            seite: b['seite'] as String,
+          );
         }
+        if (f is Map && _eigen(f)) await _fenster(jsonEncode(f));
       }
     } catch (_) {}
     _werbungBis = DateTime.now().add(gilt);
     return _werbung = neu;
+  }
+
+  static bool _eigen(Map<dynamic, dynamic> b) => [
+    b['url'],
+    b['seite'],
+  ].every((u) => '$u'.startsWith('https://oneberlinmedia.de/'));
+
+  Future<void> _fenster(String daten) async {
+    try {
+      await _k.invokeMethod<void>('werbefenster', daten);
+    } catch (_) {}
   }
 
   /// Zählt die Einblendung, je Banner einmal pro Start der App.

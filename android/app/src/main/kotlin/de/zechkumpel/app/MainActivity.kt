@@ -10,10 +10,14 @@ import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        engine.platformViewsController.registry.registerViewFactory("zechkumpel/banner", BannerFabrik(engine.dartExecutor.binaryMessenger))
         val k = MethodChannel(engine.dartExecutor.binaryMessenger, "zechkumpel/handy")
         kanal = k
         k.setMethodCallHandler { ruf, antwort ->
@@ -25,8 +29,11 @@ class MainActivity : FlutterActivity() {
                 "anheften" -> antwort.success(anheften(ruf.arguments as String))
                 "info" -> antwort.success(info())
                 "oeffnen" -> {
-                    val seite = Uri.parse(ruf.arguments as String)
-                    if (seite.scheme == "https") try { startActivity(Intent(Intent.ACTION_VIEW, seite)) } catch (_: ActivityNotFoundException) {}
+                    oeffnen(ruf.arguments as String)
+                    antwort.success(null)
+                }
+                "werbefenster" -> {
+                    AdView.window(this, JSONObject(ruf.arguments as String), ::oeffnen, ::zaehlen)
                     antwort.success(null)
                 }
                 else -> if (!Updater.ruf(this, ruf, antwort)) antwort.notImplemented()
@@ -47,6 +54,24 @@ class MainActivity : FlutterActivity() {
     override fun onStop() {
         Updater.sichtbar = false
         super.onStop()
+    }
+
+    private fun oeffnen(url: String) {
+        val seite = Uri.parse(url)
+        if (seite.scheme == "https") try { startActivity(Intent(Intent.ACTION_VIEW, seite)) } catch (_: ActivityNotFoundException) {}
+    }
+
+    /** Einblendung eines Fensters. Übertragen wird nur die Nummer der Werbung. */
+    private fun zaehlen(nr: Int) {
+        Thread {
+            try {
+                val c = URL("https://oneberlinmedia.de/wp-json/onestream/v1/hit").openConnection() as HttpURLConnection
+                c.connectTimeout = 10000; c.readTimeout = 10000; c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json")
+                c.outputStream.use { it.write("{\"kind\":\"view\",\"id\":$nr}".toByteArray()) }
+                c.responseCode; c.disconnect()
+            } catch (_: Exception) {}
+        }.start()
     }
 
     private fun anheften(art: String): Boolean {

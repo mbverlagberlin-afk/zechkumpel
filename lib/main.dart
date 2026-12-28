@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'banner.dart';
 import 'handy.dart';
 import 'look.dart';
 import 'mehr.dart';
@@ -165,38 +166,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final w = await widget.handy.werbung();
     if (!mounted) return;
     setState(() => _werbung = w);
-    if (w != null) widget.handy.gesehen(w);
   }
 
   Widget _banner(Look l, Werbung w) => Center(
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 520),
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 20),
-        child: Material(
-          color: l.foam,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: const ValueKey('werbung'),
-            onTap: () => widget.handy.oeffnen(w.url),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 5, 12, 5),
-                  child: Text(w.marke, style: ui(13, color: l.soft)),
-                ),
-                Image.memory(
-                  w.bild,
-                  semanticLabel: w.titel,
-                  fit: BoxFit.fitWidth,
-                  gaplessPlayback: true,
-                ),
-              ],
-            ),
-          ),
-        ),
+      child: Bannerplatz(
+        key: ValueKey(w.seite),
+        werbung: w,
+        stil: ui(13, color: l.soft),
+        tippen: () => widget.handy.oeffnen(w.url),
+        gesehen: () => widget.handy.gesehen(w),
       ),
     ),
   );
